@@ -574,7 +574,24 @@ body.cine-on{overflow:hidden}
 .chapters i b{position:absolute;inset:0;width:0;background:var(--ink)}
 .chapters small{font:500 10.5px/1 var(--f-mono);color:var(--soft);letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mtime{font:500 12px/1 var(--f-mono);color:var(--soft);margin-left:auto;font-variant-numeric:tabular-nums;white-space:nowrap}
-@media (prefers-reduced-motion:reduce){.cine .ly{animation:none!important}.cine .leak{display:none}.cine .ch,.cine .ct>*{opacity:1!important;filter:none!important;transform:none!important}.cine .ct .wv{stroke-dashoffset:0}.cine .pola{opacity:1}}
+.multi{background:#05090c;overflow:hidden}
+.multi .pn{position:absolute;overflow:hidden;background:#0d1b24;animation:pnIn 1.05s cubic-bezier(.2,.8,.2,1) var(--dl,0s) both}
+.multi .pn img,.multi .pn video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.multi .pn img.kbA{animation:kbA var(--dur,6s) cubic-bezier(.33,0,.67,1) forwards}
+.multi .pn img.kbB{animation:kbB var(--dur,6s) cubic-bezier(.33,0,.67,1) forwards}
+.multi .pn img.kbC{animation:kbC var(--dur,6s) cubic-bezier(.33,0,.67,1) forwards}
+.multi .pn img.kbD{animation:kbD var(--dur,6s) cubic-bezier(.33,0,.67,1) forwards}
+.duo .pn{top:0;bottom:0;width:calc(50% - 1.5px)}
+.duo .pn:nth-child(1){left:0;--fx:-35%}.duo .pn:nth-child(2){right:0;--fx:35%}
+.trio .pn{top:0;bottom:0;width:calc(33.333% - 2px)}
+.trio .pn:nth-child(1){left:0;--fy:-30%}.trio .pn:nth-child(2){left:calc(33.333% + 1px);--fy:30%}.trio .pn:nth-child(3){right:0;--fy:-30%}
+.grid .pn{width:calc(50% - 1.5px);height:calc(41% - 1.5px);--fs:.8}
+.grid .pn:nth-child(1){left:0;top:9%}.grid .pn:nth-child(2){right:0;top:9%}.grid .pn:nth-child(3){left:0;bottom:9%}.grid .pn:nth-child(4){right:0;bottom:9%}
+@keyframes pnIn{from{opacity:0;transform:translate(var(--fx,0),var(--fy,0)) scale(var(--fs,1.06));filter:brightness(1.6)}to{opacity:1;transform:none;filter:none}}
+.cine.still .multi .pn,.cine.still .multi .pn img{animation:none!important;opacity:1}
+.unmute{position:absolute;left:3.5%;bottom:12%;z-index:9;display:flex;align-items:center;gap:.5em;border:0;border-radius:999px;padding:.65em 1.1em;background:rgba(5,14,20,.6);color:#fff;font:700 max(11px,1.9cqw)/1 var(--f-body);letter-spacing:.06em;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);cursor:pointer;animation:pulse 2.4s infinite}
+#homeMovie .sec-h span{font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){.cine .pn{opacity:1}.cine .ly{animation:none!important}.cine .leak{display:none}.cine .ch,.cine .ct>*{opacity:1!important;filter:none!important;transform:none!important}.cine .ct .wv{stroke-dashoffset:0}.cine .pola{opacity:1}}
 
 #toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:50;transform:translate(-50%,16px);opacity:0;pointer-events:none;background:var(--ink);color:var(--bg);border-radius:999px;padding:8px 16px;font-size:13px;transition:.25s;max-width:calc(100% - 32px)}
 #toast.show{opacity:1;transform:translate(-50%,0)}
@@ -1035,6 +1052,11 @@ nav button[aria-current="page"]::after{content:"";display:block;margin-top:3px;w
     <div class="news" id="newsList"></div>
   </section>
 
+  <section class="sec" id="homeMovie">
+    <div class="sec-h"><h2>旅のムービー</h2><span id="hmLen"></span></div>
+    <div id="homeSlot"></div>
+  </section>
+
   <section class="sec" id="cardSec">
     <div class="sec-h"><h2 id="cardH">今日のカード</h2><span id="cardCount"></span></div>
     <div id="todayCard"></div>
@@ -1137,6 +1159,7 @@ nav button[aria-current="page"]::after{content:"";display:block;margin-top:3px;w
       <p class="note">左右にスクロールしてページをめくれます。ひと言はタップして書き換えられます。</p>
     </div>
     <div id="mMovie" class="sec" hidden>
+      <div class="sec" id="mPlayer">
       <div class="cine-full" id="mFull">
         <div class="cine" id="mStage" role="region" aria-label="ムービー。タップで再生と一時停止">
           <div class="cine-layers" id="mLayers"></div>
@@ -1150,12 +1173,14 @@ nav button[aria-current="page"]::after{content:"";display:block;margin-top:3px;w
           <div class="lb top"></div><div class="lb bot"></div>
           <button type="button" class="poster" id="mPoster" aria-label="ムービーを上映する"><span class="pb">▶</span><span class="pt">上映する</span></button>
           <button type="button" class="tclose" id="mClose" aria-label="全画面をとじる">✕</button>
+          <button type="button" class="unmute" id="mUnmute" hidden>🔊 タップで音楽つきに</button>
         </div>
         <p class="rot">スマホを横にすると大きく見られます</p>
       </div>
       <div class="chapters" id="mChapters"></div>
       <div class="mctl"><button class="btn" id="mPlay">▶ 上映する</button><button class="btn light sm" id="mSnd" aria-pressed="true">♪ 音楽あり</button><button class="btn light sm" id="mFs">⛶ 全画面で上映</button><span class="mtime" id="mTime"></span></div>
       <p class="note" id="mInfo"></p>
+      </div>
     </div>
     <section class="sec keep" id="mKeep" hidden>
       <div class="sec-h"><h2>思い出を持ち帰る</h2><span>自分の端末にも保存</span></div>
@@ -2073,7 +2098,7 @@ function renderMemory(){
     $('mTheme').innerHTML = THEMES.map(([k,l]) => `<button id="th-${k}" data-th="${k}" aria-pressed="${k===theme}">${l}</button>`).join('');
     $('mBook').innerHTML = albumCover() + [0,1,2,3].map(albumPage).join('');
   }
-  if (mTab === 'movie'){ $('mInfo').textContent = (isSample() ? 'サンプル写真の予告編です。旅の写真や動画を入れると本編になります。' : `${ps.filter(p=>p.day>=0).length}本の素材から、日ごとのチャプターで上映します（1日あたり最大12本）。`) + ' 音楽は沖縄の音階で作ったオリジナル曲「島風」。写真の切り替わりが曲のリズムに合います。iPhoneのマナーモードでも音が出ます。'; if (!mv.playing && mv.t === 0) posterMovie(); }
+  if (mTab === 'movie'){ $('mInfo').textContent = (isSample() ? 'サンプル写真の予告編です。旅の写真や動画を入れると本編になります。' : `${ps.filter(p=>p.day>=0).length}本の素材から、日ごとのチャプターで上映します（1日あたり最大16本）。`) + ' 音楽は沖縄の音階で作ったオリジナル曲「島風」。写真の切り替わりが曲のリズムに合います。iPhoneのマナーモードでも音が出ます。'; if (!mv.playing && mv.t === 0) posterMovie(); }
 }
 $('mTabs').addEventListener('click', e => { const b = e.target.closest('button[data-m]'); if (!b) return; mTab = b.dataset.m; renderMemory(); });
 $('mDays').addEventListener('click', e => { const b = e.target.closest('.thumb'); if (!b) return; if (b.dataset.fail){ const u = uploads.find(x => x.key === b.dataset.k); if (u){ u.status = 'wait'; pumpUploads(); } return; } if (+b.dataset.d < 0) return; if (b.dataset.video){ toastNote('動画はムービーで流れます。アルバムのBESTは写真から選んでください。'); return; } best[b.dataset.d] = b.dataset.k; ls.set('okt-best', best); renderMemory(); });
@@ -2096,7 +2121,7 @@ $('mDrop').addEventListener('drop', e => addFiles(e.dataTransfer.files));
    piano in a triplet (三連) feel, soft strings, a sanba-like click and the sound of waves.
    Every cut lands on a beat: scene lengths are counted in beats at 72 BPM. */
 const BPM = 72, BEAT = 60 / BPM;
-const MV_MAX = 12; // photos/videos per day in the film, so the film and its music stay a few minutes long
+const MV_MAX = 16; // photos/videos per day in the film, so the film and its music stay a few minutes long
 const DAYJP = ['はじまりの日','みんなで ひとつに','ジンベエザメと 夕日','またね 沖縄'];
 const DAYLINE = ['空の向こうに 青い島が待っていた','ふたつの家族の 笑い声が重なった','大きな海の前で 子どもたちの目が光った','この景色を ずっと覚えていよう'];
 function movieScenes(){
@@ -2109,11 +2134,23 @@ function movieScenes(){
     if (xs.length > MV_MAX){ const bk = bestOf(d), pick = new Set(Array.from({length:MV_MAX}, (_, i) => xs[Math.round(i * (xs.length - 1) / (MV_MAX - 1))]));
       if (bk && !pick.has(bk)){ const drop = [...pick].find(p => p !== xs[0] && p !== xs[xs.length - 1]); pick.delete(drop); pick.add(bk); }
       xs = xs.filter(p => pick.has(p)); }
-    const lv = d >= 2 ? 3 : 2, n = xs.length, per = n > 12 ? 3 : n > 6 ? 4 : 6;
-    const stills = xs.filter(p => !p.video), cAt = stills.length >= 4 ? Math.floor(n / 2) - 1 : -1;
+    const lv = d >= 2 ? 3 : 2, stills = xs.filter(p => !p.video);
+    // group the day's shots: an opening shot, then a rhythm of single shots, split screens and a grid
+    const groups = [{k:'photo', items:[xs[0]]}], RHY = ['duo','photo','trio','photo','grid','duo','photo'];
+    for (let i = 1, r = 0; i < xs.length; ){
+      const want = RHY[r++ % RHY.length], take = {photo:1, duo:2, trio:3, grid:4}[want];
+      let g = xs.slice(i, i + take), k = want;
+      if (g.length < take) k = ['photo','photo','duo','trio'][g.length];
+      if (k === 'grid' && g.some(p => p.video)){ k = 'duo'; g = g.slice(0, 2); }
+      groups.push({k, items:g}); i += g.length;
+    }
+    const G = groups.length, per = G > 10 ? 3 : G > 6 ? 4 : 6, sub = groups.findIndex((g, i) => i >= Math.floor(G / 2) && g.k === 'photo');
+    const cAt = stills.length >= 6 ? Math.min(G - 1, 2) : -1;
     add({k:'chapter', d, chap:d, lv, bg:(stills[0] || xs[0]).src}, 6);
-    xs.forEach((p, j) => {
-      add({k:'photo', src:p.src, key:p.key, video:!!p.video, d, j, n, chap:d, lv}, p.video ? 9 : per);
+    groups.forEach((g, j) => {
+      const it = g.items.map(p => ({src:p.src, key:p.key, video:!!p.video})), vid = it.some(x => x.video);
+      if (g.k === 'photo') add({k:'photo', src:it[0].src, key:it[0].key, video:it[0].video, d, j, n:G, sub:j === sub, chap:d, lv}, it[0].video ? 9 : per);
+      else add({k:g.k, items:it, d, j, chap:d, lv}, vid ? 8 : 6);
       if (j === cAt) add({k:'collage', d, chap:d, lv, picks:[stills[0], stills[Math.floor(stills.length / 2)], stills[stills.length - 1]].map(x => x.src)}, 6);
     });
   });
@@ -2376,12 +2413,19 @@ function showScene(s, still){
   } else if (s.k === 'photo'){
     addLayer(mediaEl(s.src, s.video, MV_KB[mvKb++ % MV_KB.length], ms), mode);
     if (s.j === 0) text('lower', `<span class="k">DAY ${NUMEN[D].toUpperCase()} · 11.${20 + D}</span><span class="h">${esc(PLACEEN[D])}</span><span class="jpS">${esc(DAYPLACE[D])}</span>`);
-    else if (s.n >= 3 && s.j === Math.floor(s.n / 2)) text('sub', `<span class="subt">${mvChars(capOf(D), .3)}</span>`);
+    else if (s.sub) text('sub', `<span class="subt">${mvChars(capOf(D), .3)}</span>`);
     else text('', '');
   } else if (s.k === 'collage'){
     const c = document.createElement('div'); c.className = 'collage'; c.style.setProperty('--dur', (ms + 1800) + 'ms');
     const caps = [`'26.11.${20 + D}`, DAYPLACE[D].split('・')[0], 'Okinawa ♡'];
     c.innerHTML = `<img class="cbg" src="${esc(s.picks[0])}" alt="">` + s.picks.map((src, i) => `<figure class="pola p${i}"><img src="${esc(src)}" alt=""><figcaption>${esc(caps[i])}</figcaption></figure>`).join('');
+    addLayer(c, mode); text('', '');
+  } else if (s.k === 'duo' || s.k === 'trio' || s.k === 'grid'){
+    const c = document.createElement('div'); c.className = 'multi ' + s.k; c.style.setProperty('--dur', (ms + 1800) + 'ms');
+    c.innerHTML = s.items.map((it, i) => `<div class="pn" style="--dl:${(i * BEAT).toFixed(3)}s">${it.video
+      ? `<video src="${esc(it.src)}" muted playsinline preload="auto"></video>`
+      : `<img src="${esc(it.src)}" alt="" class="${MV_KB[mvKb++ % MV_KB.length]}">`}</div>`).join('');
+    c.querySelectorAll('video').forEach(v => { v.muted = true; v.playsInline = true; if (mv.playing && !still) v.play().catch(() => {}); });
     addLayer(c, mode); text('', '');
   } else if (s.k === 'flash'){
     if (!still) mvFire('flash');
@@ -2427,7 +2471,7 @@ function mvFrame(){
   const t = mvNow();
   if (t >= mv.total){ finishMovie(); return; }
   const i = mvSceneAt(t);
-  if (i !== mv.idx){ mv.idx = i; showScene(mv.sc[i]); [1, 2].forEach(k => { const n = mv.sc[i + k]; if (n && n.src && !n.video){ const im = new Image(); im.src = n.src; } }); }
+  if (i !== mv.idx){ mv.idx = i; showScene(mv.sc[i]); [1, 2].forEach(k => { const n = mv.sc[i + k]; if (!n) return; [n, ...(n.items || [])].forEach(x => { if (x.src && !x.video){ const im = new Image(); im.src = x.src; } }); }); }
   paintProgress(t); drawFx();
   mv.raf = requestAnimationFrame(mvFrame);
 }
@@ -2452,7 +2496,8 @@ function prepareAudio(){
       if (mv.audUrl) URL.revokeObjectURL(mv.audUrl);
       mv.audUrl = URL.createObjectURL(MUS.wav(buf)); mvAud.src = mv.audUrl; mvAud.load();
       mv.audReady = true; paintPlay();
-    }).catch(() => { if (mv.audKey === key){ mv.audFail = true; paintPlay(); } });
+      if (mv.wantAuto){ mv.wantAuto = false; startHomeAuto(); }
+    }).catch(() => { if (mv.audKey === key){ mv.audFail = true; paintPlay(); if (mv.wantAuto){ mv.wantAuto = false; startHomeAuto(); } } });
   }, 80);
 }
 let mvVidAt = 0;
@@ -2462,7 +2507,7 @@ function playMovie(){
   if (typeof ensureSrc === 'function' && Date.now() - mvVidAt > 120000){
     const vids = mediaItems().filter(p => p.video && p.key && !p.key.startsWith('local:'));
     if (vids.length){ mvVidAt = Date.now(); $('mPlay').textContent = '動画を準備中…';
-      Promise.all(vids.map(p => ensureSrc(p).catch(() => {}))).then(() => { mv.sc.forEach(s => { if (s.video){ const v = vids.find(p => p.key === s.key); if (v) s.src = v.src; } }); playMovie(); });
+      Promise.all(vids.map(p => ensureSrc(p).catch(() => {}))).then(() => { mv.sc.forEach(s => { [s, ...(s.items || [])].forEach(x => { if (x.video){ const v = vids.find(p => p.key === x.key); if (v) x.src = v.src; } }); }); playMovie(); });
       return; }
   }
   if (!mv.sc.length || mv.t >= mv.total - .05){ prepareMovie(); mv.t = 0; mv.fresh = true; }
@@ -2470,14 +2515,15 @@ function playMovie(){
   if (mv.fresh){ mv.idx = -1; mv.fresh = false; }
   mv.playing = true;
   if (mv.audReady){
-    mvAud.muted = mv.muted;
+    mvAud.muted = mv.muted || mv.autoMuted;
     try { if (Math.abs(mvAud.currentTime - mv.t) > .05) mvAud.currentTime = mv.t; } catch(e){}
     const pr = mvAud.play();
     if (pr && pr.catch) pr.catch(() => { pauseMovie(); toastNote('音楽を流せませんでした。もう一度「上映する」を押してください。'); });
   } else mv.base = performance.now() / 1000 - mv.t;
   const st = $('mStage'); st.classList.remove('paused', 'still'); st.classList.add('playing');
   st.querySelectorAll('video').forEach(v => v.play().catch(() => {}));
-  $('mPoster').hidden = true; $('mPlay').disabled = false; $('mPlay').textContent = '❚❚ 一時停止';
+  $('mPoster').hidden = true; $('mPlay').disabled = false; $('mPlay').textContent = mv.autoMuted ? '🔊 音楽をつける' : '❚❚ 一時停止';
+  $('mUnmute').hidden = !mv.autoMuted;
   sizeFx(); cancelAnimationFrame(mv.raf); mv.raf = requestAnimationFrame(mvFrame);
 }
 function pauseMovie(){
@@ -2487,6 +2533,7 @@ function pauseMovie(){
   $('mPlay').textContent = '▶ つづきから';
 }
 function finishMovie(){
+  if (mvHome && mv.autoMuted && view === 'home'){ mv.playing = false; mvAud.pause(); mv.t = 0; mv.fresh = true; posterMovie(); mv.wantAuto = true; if (mv.audReady) { mv.wantAuto = false; startHomeAuto(); } return; }
   mv.playing = false; mvAud.pause();
   mv.t = 0; mv.fresh = true; paintProgress(mv.total);
   try { mvAud.currentTime = 0; } catch(e){}
@@ -2495,6 +2542,7 @@ function finishMovie(){
   const p = $('mPoster'); p.hidden = false; p.dataset.label = 'もう一度'; paintPlay();
 }
 function stopMovie(){
+  mv.autoMuted = false; mv.wantAuto = false; $('mUnmute').hidden = true;
   mv.playing = false; cancelAnimationFrame(mv.raf); mvAud.pause();
   try { if (mv.audReady) mvAud.currentTime = 0; } catch(e){}
   mv.t = 0; mv.idx = -1; mv.fresh = true;
@@ -2527,9 +2575,9 @@ function exitTheater(){
   setTimeout(sizeFx, 350);
 }
 paintSnd();
-$('mPlay').addEventListener('click', () => mv.playing ? pauseMovie() : playMovie());
+$('mPlay').addEventListener('click', () => { if (mv.playing && mv.autoMuted){ mvUnmute(); return; } mv.playing ? pauseMovie() : playMovie(); });
 $('mPoster').addEventListener('click', e => { e.stopPropagation(); if (!$('mPoster').disabled) playMovie(); });
-$('mStage').addEventListener('click', e => { if (e.target.closest('#mPoster,#mClose')) return; mv.playing ? pauseMovie() : playMovie(); });
+$('mStage').addEventListener('click', e => { if (e.target.closest('#mPoster,#mClose,#mUnmute')) return; if (mv.playing && mv.autoMuted){ mvUnmute(); return; } mv.playing ? pauseMovie() : playMovie(); });
 $('mSnd').addEventListener('click', () => { mv.muted = !mv.muted; ls.set('okinawa-movie-muted', mv.muted); paintSnd(); mvAud.muted = mv.muted; });
 $('mFs').addEventListener('click', () => { enterTheater(); if (!mv.playing) playMovie(); });
 $('mClose').addEventListener('click', e => { e.stopPropagation(); exitTheater(); });
@@ -2540,6 +2588,27 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && mv.
 window.addEventListener('resize', () => { if (mv.playing) sizeFx(); });
 // prepare the music quietly in the background soon after the app opens, so the film is ready when you are
 setTimeout(() => { if (!mv.audKey && !mv.playing){ prepareMovie(); prepareAudio(); } }, 4000);
+
+/* the same film also plays on HOME: quietly on its own, with the music one tap away */
+let mvHome = false;
+function placePlayer(where){ const pl = $('mPlayer'), tgt = where === 'home' ? $('homeSlot') : $('mMovie'); if (pl.parentNode !== tgt) tgt.prepend(pl); }
+function mvUnmute(){ mv.autoMuted = false; if (mv.muted){ mv.muted = false; ls.set('okinawa-movie-muted', false); paintSnd(); } mvAud.muted = false; $('mUnmute').hidden = true; if (mv.playing) $('mPlay').textContent = '❚❚ 一時停止'; }
+function startHomeAuto(){
+  if (!mvHome || mv.playing || view !== 'home' || document.hidden) return;
+  if (!mv.audReady && !mv.audFail){ mv.wantAuto = true; return; }
+  mv.autoMuted = true; playMovie();
+}
+function homeMovie(){
+  if (view !== 'home') return;
+  placePlayer('home'); mvHome = true;
+  $('mInfo').textContent = '音なしで流れています。画面か「🔊」をタップすると、オリジナル曲つきで見られます。';
+  if (mv.playing) return;
+  posterMovie();
+  { const tt = Math.round(mv.total); $('hmLen').textContent = `約${tt >= 60 ? Math.floor(tt / 60) + '分' : ''}${tt % 60 ? tt % 60 + '秒' : ''}・オリジナル曲つき`; }
+  setTimeout(startHomeAuto, 1200);
+}
+$('mUnmute').addEventListener('click', e => { e.stopPropagation(); mvUnmute(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && mvHome && view === 'home' && !mv.playing && mv.autoMuted) playMovie(); });
 
 /* ---------- back-home memory slideshow on HOME ---------- */
 let hmTimer = null, hmIdx = 0;
@@ -2640,7 +2709,9 @@ function show(v, push){
   if (v === 'plan'){ const t = Math.floor((now() - DAY0)/864e5); if (t >= 0 && t < dayCount()) planDay = t; renderPlan(); }
   if (v === 'wish') renderWish();
   if (v === 'spots') renderSpots();
-  if (v === 'memory') renderMemory(); else stopMovie();
+  if (v === 'memory'){ if (mvHome){ stopMovie(); mvHome = false; } placePlayer('memory'); renderMemory(); }
+  else if (v === 'home'){ if (mv.playing && !mvHome) stopMovie(); setTimeout(homeMovie, 0); } // after the app has finished starting up
+  else { stopMovie(); mvHome = false; }
   if (push){ try { history.replaceState(null, '', v === 'home' ? location.pathname + location.search : '#' + v); } catch(e) {} scrollTo(0,0); }
 }
 $('nav').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (b) show(b.dataset.v, true); });
