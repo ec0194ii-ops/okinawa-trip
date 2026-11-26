@@ -1178,7 +1178,7 @@ nav button[aria-current="page"]::after{content:"";display:block;margin-top:3px;w
         <p class="rot">スマホを横にすると大きく見られます</p>
       </div>
       <div class="chapters" id="mChapters"></div>
-      <div class="mctl"><button class="btn" id="mPlay">▶ 上映する</button><button class="btn light sm" id="mSnd" aria-pressed="true">♪ 音楽あり</button><button class="btn light sm" id="mFs">⛶ 全画面で上映</button><span class="mtime" id="mTime"></span></div>
+      <div class="mctl"><button class="btn" id="mPlay">▶ 上映する</button><button class="btn light sm" id="mSnd" aria-pressed="true">♪ 音楽あり</button><button class="btn light sm" id="mFs">⛶ 全画面で上映</button><label class="btn light sm" id="mSongBtn" for="mSongFile" hidden>♪ 曲を登録</label><input id="mSongFile" type="file" accept="audio/*,.mp3,.m4a" hidden><span class="mtime" id="mTime"></span></div>
       <p class="note" id="mInfo"></p>
       </div>
     </div>
@@ -2098,7 +2098,7 @@ function renderMemory(){
     $('mTheme').innerHTML = THEMES.map(([k,l]) => `<button id="th-${k}" data-th="${k}" aria-pressed="${k===theme}">${l}</button>`).join('');
     $('mBook').innerHTML = albumCover() + [0,1,2,3].map(albumPage).join('');
   }
-  if (mTab === 'movie'){ $('mInfo').textContent = (isSample() ? 'サンプル写真の予告編です。旅の写真や動画を入れると本編になります。' : `${ps.filter(p=>p.day>=0).length}本の素材から、日ごとのチャプターで上映します（1日あたり最大16本）。`) + ' 音楽は沖縄の音階で作ったオリジナル曲「島風」。写真の切り替わりが曲のリズムに合います。iPhoneのマナーモードでも音が出ます。'; if (!mv.playing && mv.t === 0) posterMovie(); }
+  if (mTab === 'movie'){ $('mInfo').textContent = (isSample() ? 'サンプル写真の予告編です。旅の写真や動画を入れると本編になります。' : `${ps.filter(p=>p.day>=0).length}本の素材から、日ごとのチャプターで上映します（1日あたり最大16本）。`) + songNote(); if (!mv.playing && mv.t === 0) posterMovie(); }
 }
 $('mTabs').addEventListener('click', e => { const b = e.target.closest('button[data-m]'); if (!b) return; mTab = b.dataset.m; renderMemory(); });
 $('mDays').addEventListener('click', e => { const b = e.target.closest('.thumb'); if (!b) return; if (b.dataset.fail){ const u = uploads.find(x => x.key === b.dataset.k); if (u){ u.status = 'wait'; pumpUploads(); } return; } if (+b.dataset.d < 0) return; if (b.dataset.video){ toastNote('動画はムービーで流れます。アルバムのBESTは写真から選んでください。'); return; } best[b.dataset.d] = b.dataset.k; ls.set('okt-best', best); renderMemory(); });
@@ -2160,7 +2160,11 @@ function movieScenes(){
   add({k:'msg2', chap:4, lv:4}, 8);
   add({k:'credits', chap:4, lv:3}, 28);
   add({k:'end', chap:4, lv:0}, 10);
-  let b = 0; sc.forEach(s => { s.b0 = b; s.t0 = b * BEAT; s.ms = s.beats * BEAT * 1000; b += s.beats; });
+  // with the family's song, the film is stretched or tightened so that it ends together with the song
+  const allBeats = sc.reduce((n, s) => n + s.beats, 0);
+  const sb = mv.song ? Math.max(BEAT * .6, Math.min(BEAT * 2.4, mv.songLen / allBeats)) : BEAT;
+  let b = 0; sc.forEach(s => { s.b0 = b; s.t0 = b * sb; s.ms = s.beats * sb * 1000; b += s.beats; });
+  sc.sb = sb;
   return sc;
 }
 
@@ -2336,19 +2340,21 @@ const MUS = (() => {
   return {render, wav};
 })();
 
-const mv = {playing:false, t:0, base:0, sc:[], idx:-1, raf:0, fresh:true, audKey:'', audReady:false, audFail:false, audUrl:'', total:0, rng:[], byBeat:[], startAt:{}, fxLv:.3, muted:!!ls.get('okinawa-movie-muted', false)};
+const mv = {playing:false, t:0, base:0, sc:[], idx:-1, raf:0, fresh:true, audKey:'', audReady:false, audFail:false, audUrl:'', song:false, songLen:299, songAt:0, songTried:false, total:0, rng:[], byBeat:[], startAt:{}, fxLv:.3, muted:!!ls.get('okinawa-movie-muted', false)};
 const MV_KB = ['kbA','kbB','kbC','kbD'];
 const MV_FX = {title:.9, prologue:1, chapter:.55, photo:.22, collage:.3, flash:.15, msg1:.7, msg2:.9, credits:.35, end:.8};
 let mvKb = 0, mvFxP = [], mvFxCur = 0, mvTick = 0, mvGx = null;
 const mvAud = new Audio(); mvAud.preload = 'auto'; mvAud.setAttribute('playsinline', '');
-const mvNow = () => !mv.playing ? mv.t : mv.audReady ? mvAud.currentTime : performance.now() / 1000 - mv.base;
+const mvNow = () => !mv.playing ? mv.t : (mv.audReady && !mv.song) ? mvAud.currentTime : performance.now() / 1000 - mv.base;
+const songNote = () => mv.song ? ' 音楽はかりゆし58「アンマー」。ムービーの長さを曲に合わせているので、曲の終わりとエンドロールがそろいます。iPhoneのマナーモードでも音が出ます。'
+  : ' 音楽は沖縄の音階で作ったオリジナル曲「島風」。写真の切り替わりが曲のリズムに合います。iPhoneのマナーモードでも音が出ます。';
 const mvFmt = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 function mvSceneAt(t){ let i = 0; while (i + 1 < mv.sc.length && mv.sc[i + 1].t0 <= t + 1e-6) i++; return i; }
 function prepareMovie(){
-  mv.sc = movieScenes(); const last = mv.sc[mv.sc.length - 1]; mv.total = (last.b0 + last.beats) * BEAT;
+  mv.sc = movieScenes(); mv.sb = mv.sc.sb; const last = mv.sc[mv.sc.length - 1]; mv.total = (last.b0 + last.beats) * mv.sb;
   mv.byBeat = []; mv.startAt = {};
   mv.sc.forEach(s => { mv.startAt[s.b0] = s; for (let i = 0; i < s.beats; i++) mv.byBeat[s.b0 + i] = s; });
-  mv.rng = [0,1,2,3,4].map(c => { const xs = mv.sc.filter(s => s.chap === c); if (!xs.length) return null; const e = xs[xs.length - 1]; return [xs[0].t0, (e.b0 + e.beats) * BEAT]; });
+  mv.rng = [0,1,2,3,4].map(c => { const xs = mv.sc.filter(s => s.chap === c); if (!xs.length) return null; const e = xs[xs.length - 1]; return [xs[0].t0, (e.b0 + e.beats) * mv.sb]; });
   const first = mv.rng.find(Boolean); if (first) first[0] = 0;
   const labels = ['11/20','11/21','11/22','11/23','FINALE'];
   $('mChapters').innerHTML = mv.rng.map((r, c) => `<button type="button" data-c="${c}" ${r ? '' : 'disabled'} aria-label="${labels[c]}から上映"><i><b></b></i><small>${labels[c]}</small></button>`).join('');
@@ -2384,7 +2390,7 @@ function buildCredits(ms){
     <div class="roll" style="--dur:${ms - 600}ms"><div class="rt"><small>A FAMILY FILM</small><b>Okinawa Trip</b></div>
     <div><small>STARRING</small>The Ohashi Family<br>The Yamada Family</div>
     <div><small>LOCATIONS</small>${locs.map(esc).join('<br>')}</div>
-    <div><small>ORIGINAL SCORE</small>“Shimakaze” 島風<br><i>written in the Ryukyu scale, for this trip</i></div>
+    ${mv.song ? '<div><small>MUSIC</small>“アンマー”<br><i>かりゆし58</i></div>' : '<div><small>ORIGINAL SCORE</small>“Shimakaze” 島風<br><i>written in the Ryukyu scale, for this trip</i></div>'}
     <div><small>SOUND</small>The waves of Okinawa,<br>and all of our laughter</div>
     <div><small>FILMED ON LOCATION</small>Okinawa, Japan · November 2026</div>
     <div class="fin">また 来ようね</div></div>`;
@@ -2473,6 +2479,7 @@ function mvFrame(){
   const i = mvSceneAt(t);
   if (i !== mv.idx){ mv.idx = i; showScene(mv.sc[i]); [1, 2].forEach(k => { const n = mv.sc[i + k]; if (!n) return; [n, ...(n.items || [])].forEach(x => { if (x.src && !x.video){ const im = new Image(); im.src = x.src; } }); }); }
   paintProgress(t); drawFx();
+  if (mv.song && mv.audReady && !mvAud.paused && !mvAud.ended && mvAud.readyState >= 3 && t < mv.songLen && Math.abs(mvAud.currentTime - t) > .5){ try { mvAud.currentTime = t; } catch(e){} }
   mv.raf = requestAnimationFrame(mvFrame);
 }
 function paintPlay(){
@@ -2485,7 +2492,38 @@ function paintPlay(){
   p.disabled = wait; p.querySelector('.pt').textContent = wait ? '音楽を準備中' : p.dataset.label || '上映する';
   p.classList.toggle('wait', wait);
 }
+/* The family's song (アンマー) lives in the private photo storage, so only people who entered with the passphrase can play it.
+   Without it the film falls back to the original score. */
+const MUSIC_API = 'https://plxlpuyebwijwxrnwxsn.supabase.co/functions/v1/okinawa-music';
+async function musicApi(body){
+  let tk = ''; try { tk = (JSON.parse(localStorage.getItem('okt-session-v2')) || JSON.parse(localStorage.getItem('okinawa-sync-session-v1')) || {}).token || ''; } catch(e){}
+  const r = await fetch(MUSIC_API, {method:'POST', headers:{'Content-Type':'application/json', Authorization:'Bearer ' + tk}, body:JSON.stringify(body)});
+  const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || 'music_error'); return d;
+}
+async function loadSong(){
+  if (!Sync.signedIn) return false;
+  let d; try { d = await musicApi({action:'music_get'}); } catch(e){ return false; }
+  $('mSongBtn').hidden = !!d.url;
+  if (!d.url) return false;
+  mv.song = true; mv.songAt = Date.now(); mvAud.src = d.url; mvAud.load();
+  return true;
+}
+mvAud.addEventListener('loadedmetadata', () => {
+  if (!mv.song || !isFinite(mvAud.duration) || mvAud.duration < 30) return;
+  const len = Math.max(30, mvAud.duration - 5);   // the song ends with a few seconds of silence
+  if (Math.abs(len - mv.songLen) < 1) return;
+  mv.songLen = len; if (!mv.playing && mv.t === 0){ prepareMovie(); paintProgress(0); }
+});
 function prepareAudio(){
+  if (mv.song){ if (!mv.audReady){ mv.audReady = true; mv.audFail = false; paintPlay(); } return; }
+  if (!mv.songTried && Sync.signedIn){
+    mv.songTried = true; mv.audReady = false; mv.audFail = false; paintPlay();
+    loadSong().then(ok => {
+      if (ok){ mv.audKey = 'song'; mv.audReady = true; if (!mv.playing){ prepareMovie(); paintProgress(0); } paintPlay(); if (mv.wantAuto){ mv.wantAuto = false; startHomeAuto(); } }
+      else prepareAudio();
+    });
+    return;
+  }
   const key = mv.sc.map(s => s.k + s.beats).join();
   if (key === mv.audKey) return;
   mv.audKey = key; mv.audReady = false; mv.audFail = false; paintPlay();
@@ -2510,6 +2548,7 @@ function playMovie(){
       Promise.all(vids.map(p => ensureSrc(p).catch(() => {}))).then(() => { mv.sc.forEach(s => { [s, ...(s.items || [])].forEach(x => { if (x.video){ const v = vids.find(p => p.key === x.key); if (v) x.src = v.src; } }); }); playMovie(); });
       return; }
   }
+  if (mv.song && Date.now() - mv.songAt > 45 * 60000){ $('mPlay').textContent = '♪ 音楽を準備中…'; mv.songAt = Date.now(); loadSong().finally(playMovie); return; }
   if (!mv.sc.length || mv.t >= mv.total - .05){ prepareMovie(); mv.t = 0; mv.fresh = true; }
   if (!mv.audReady && !mv.audFail){ prepareAudio(); return; }
   if (mv.fresh){ mv.idx = -1; mv.fresh = false; }
@@ -2519,7 +2558,8 @@ function playMovie(){
     try { if (Math.abs(mvAud.currentTime - mv.t) > .05) mvAud.currentTime = mv.t; } catch(e){}
     const pr = mvAud.play();
     if (pr && pr.catch) pr.catch(() => { pauseMovie(); toastNote('音楽を流せませんでした。もう一度「上映する」を押してください。'); });
-  } else mv.base = performance.now() / 1000 - mv.t;
+  }
+  mv.base = performance.now() / 1000 - mv.t;
   const st = $('mStage'); st.classList.remove('paused', 'still'); st.classList.add('playing');
   st.querySelectorAll('video').forEach(v => v.play().catch(() => {}));
   $('mPoster').hidden = true; $('mPlay').disabled = false; $('mPlay').textContent = mv.autoMuted ? '🔊 音楽をつける' : '❚❚ 一時停止';
@@ -2558,7 +2598,7 @@ function posterMovie(){
 function seekTo(t){
   mv.t = t; mv.idx = -1;
   if (mv.audReady){ try { mvAud.currentTime = t; } catch(e){} }
-  if (mv.playing){ if (!mv.audReady) mv.base = performance.now() / 1000 - t; }
+  if (mv.playing) mv.base = performance.now() / 1000 - t;
   else { mv.fresh = false; showScene(mv.sc[mvSceneAt(t)], true); paintProgress(t); $('mPoster').hidden = true; $('mStage').classList.add('paused'); $('mPlay').textContent = '▶ ここから上映'; mv.idx = -1; }
 }
 function paintSnd(){ const b = $('mSnd'); b.textContent = mv.muted ? '♪ 音楽なし' : '♪ 音楽あり'; b.setAttribute('aria-pressed', String(!mv.muted)); }
@@ -2601,13 +2641,29 @@ function startHomeAuto(){
 function homeMovie(){
   if (view !== 'home') return;
   placePlayer('home'); mvHome = true;
-  $('mInfo').textContent = '音なしで流れています。画面か「🔊」をタップすると、オリジナル曲つきで見られます。';
+  $('mInfo').textContent = `音なしで流れています。画面か「🔊」をタップすると、${mv.song ? '「アンマー」' : 'オリジナル曲'}つきで見られます。`;
   if (mv.playing) return;
   posterMovie();
-  { const tt = Math.round(mv.total); $('hmLen').textContent = `約${tt >= 60 ? Math.floor(tt / 60) + '分' : ''}${tt % 60 ? tt % 60 + '秒' : ''}・オリジナル曲つき`; }
+  { const tt = Math.round(mv.total); $('hmLen').textContent = `約${tt >= 60 ? Math.floor(tt / 60) + '分' : ''}${tt % 60 ? tt % 60 + '秒' : ''}・${mv.song ? '「アンマー」つき' : 'オリジナル曲つき'}`; }
   setTimeout(startHomeAuto, 1200);
 }
 $('mUnmute').addEventListener('click', e => { e.stopPropagation(); mvUnmute(); });
+Sync.on(why => { if (why === 'signed-in' && !mv.songTried && !mv.playing){ mv.audKey = ''; mv.audReady = false; mv.audFail = false; prepareAudio(); } });
+$('mSongFile').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  const ext = (f.name.split('.').pop() || '').toLowerCase();
+  const type = /^audio\/(mpeg|mp3)$/.test(f.type) || ext === 'mp3' ? 'audio/mpeg' : 'audio/mp4';
+  const btn = $('mSongBtn'); btn.textContent = '♪ 登録中…';
+  try {
+    const d = await musicApi({action:'music_upload_url', type, size:f.size});
+    const r = await fetch(d.url, {method:'PUT', headers:{'Content-Type':type, 'x-upsert':'false'}, body:f});
+    if (!r.ok) throw new Error('upload');
+    stopMovie(); mv.song = false; mv.songTried = false; mv.audReady = false; mv.audKey = '';
+    btn.hidden = true; toastNote('曲を登録しました。ふたつの家族のムービーで流れます。');
+    renderMemory();
+  } catch(err){ toastNote('曲を登録できませんでした。mp3 か m4a のファイルで、もう一度試してください。'); }
+  finally { btn.textContent = '♪ 曲を登録'; }
+});
 document.addEventListener('visibilitychange', () => { if (!document.hidden && mvHome && view === 'home' && !mv.playing && mv.autoMuted) playMovie(); });
 
 /* ---------- back-home memory slideshow on HOME ---------- */
