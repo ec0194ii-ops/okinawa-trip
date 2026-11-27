@@ -917,6 +917,12 @@ nav button[data-badge]::before{content:attr(data-badge);position:absolute;top:0;
 .sync-pill.off{background:#8a5a12}
 .thumb .upst{position:absolute;inset:auto 4px 4px 4px;font:600 10px/1.6 var(--f-mono);color:#fff;background:rgba(5,20,30,.6);border-radius:6px;text-align:center}
 .thumb .upst.fail{background:var(--hibiscus)}
+.mprog{display:flex;align-items:center;gap:10px;margin:12px 0 0;padding:10px 14px;border-radius:12px;background:rgba(5,20,30,.06);font-weight:600;font-size:14px}
+.mprog.done{background:rgba(40,160,110,.12)}.mprog.bad{background:rgba(220,60,90,.12)}
+.mprog.done .spin,.mprog.bad .spin{display:none}
+.spin{width:16px;height:16px;flex:none;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:okspin .8s linear infinite;display:inline-block;vertical-align:-3px}
+.thumb .upst .spin{width:9px;height:9px;border-width:1.5px;margin-right:3px}
+@keyframes okspin{to{transform:rotate(360deg)}}
 .thumb.st-up img,.thumb.st-wait img{opacity:.7}
 
 .credit{position:absolute;right:8px;bottom:6px;font-size:9.5px;color:#fff;background:rgba(5,20,30,.5);border-radius:5px;padding:0 6px}
@@ -1148,8 +1154,9 @@ nav button[aria-current="page"]::after{content:"";display:block;margin-top:3px;w
         <b>写真・動画をまとめて追加</b>
         <p>入れた写真と動画は、家族みんなに自動で共有されます。撮った日ごとに分かれ、各日のBESTがアルバムの1ページに。写真は自動で軽くして送ります。大きい動画も、できるだけ軽くしてから送ります（1本50MBまで）。</p>
         <label class="btn" for="mFile">写真・動画を選ぶ</label>
-        <input id="mFile" type="file" accept="image/*,video/*" multiple hidden>
+        <input id="mFile" type="file" accept="image/*,video/*,.heic,.heif" multiple hidden>
       </div>
+      <div class="mprog" id="mProg" role="status" aria-live="polite" hidden><span class="spin" aria-hidden="true"></span><span id="mProgT"></span></div>
       <div class="sample-note" id="mSampleNote"><span class="pill">サンプル</span><span>まだ写真がないので、旅先の写真で予告編を作っています。</span></div>
       <div id="mDays" class="sec"></div>
     </div>
@@ -2092,7 +2099,7 @@ function renderMemory(){
   if (mTab !== 'movie') stopMovie();
   if (mTab === 'add'){
     $('mDays').innerHTML = days.map(d => { const b = bestOf(d); return `<div class="mday"><h3>${d < 0 ? '旅行日以外' : `11/${20+d}`}<small>${d < 0 ? 'アルバムには入りません' : DAYWORD[d]}</small></h3>
-      <div class="thumbs">${ps.filter(p => p.day === d).map(p => { const k = p.key || p.src; return `<button class="thumb${p.video ? ' vid' : ''}${p.status && p.status !== 'ok' ? ' st-' + p.status : ''}" data-d="${d}" data-k="${esc(k)}" ${p.video ? 'data-video="1"' : ''} ${p.status === 'fail' ? 'data-fail="1"' : ''} aria-pressed="${d >= 0 && b && (b.key || b.src) === k}" aria-label="${p.status === 'fail' ? esc(p.msg) : p.video ? '動画' : 'BESTにする'}">${p.video ? `<video src="${esc(p.src)}#t=0.5" muted playsinline preload="metadata"></video>` : `<img src="${esc(p.src)}" alt="">`}${p.status === 'up' ? `<span class="upst">${p.stage ? '軽く ' : ''}${p.pct || 0}%</span>` : p.status === 'wait' ? '<span class="upst">待機中</span>' : p.status === 'fail' ? '<span class="upst fail">送り直す</span>' : ''}</button>`; }).join('')}</div></div>`; }).join('') + (uploads.some(u => u.status === 'fail') ? `<p class="note">${esc(uploads.find(u => u.status === 'fail').msg)}</p>` : '');
+      <div class="thumbs">${ps.filter(p => p.day === d).map(p => { const k = p.key || p.src; return `<button class="thumb${p.video ? ' vid' : ''}${p.status && p.status !== 'ok' ? ' st-' + p.status : ''}" data-d="${d}" data-k="${esc(k)}" ${p.video ? 'data-video="1"' : ''} ${p.status === 'fail' ? 'data-fail="1"' : ''} aria-pressed="${d >= 0 && b && (b.key || b.src) === k}" aria-label="${p.status === 'fail' ? esc(p.msg) : p.video ? '動画' : 'BESTにする'}">${p.video ? `<video src="${esc(p.src)}#t=0.5" muted playsinline preload="metadata"></video>` : `<img src="${esc(p.src)}" alt="">`}${p.status === 'up' ? `<span class="upst"><span class="spin"></span>${p.stage ? esc(p.stage) + (p.pct ? ' ' + p.pct + '%' : '') : '送信中 ' + (p.pct || 0) + '%'}</span>` : p.status === 'wait' ? '<span class="upst">待機中</span>' : p.status === 'fail' ? '<span class="upst fail">送り直す</span>' : ''}</button>`; }).join('')}</div></div>`; }).join('') + (uploads.some(u => u.status === 'fail') ? `<p class="note">${esc(uploads.find(u => u.status === 'fail').msg)}</p>` : '');
   }
   if (mTab === 'album'){
     $('mTheme').innerHTML = THEMES.map(([k,l]) => `<button id="th-${k}" data-th="${k}" aria-pressed="${k===theme}">${l}</button>`).join('');
@@ -2104,11 +2111,28 @@ $('mTabs').addEventListener('click', e => { const b = e.target.closest('button[d
 $('mDays').addEventListener('click', e => { const b = e.target.closest('.thumb'); if (!b) return; if (b.dataset.fail){ const u = uploads.find(x => x.key === b.dataset.k); if (u){ u.status = 'wait'; pumpUploads(); } return; } if (+b.dataset.d < 0) return; if (b.dataset.video){ toastNote('動画はムービーで流れます。アルバムのBESTは写真から選んでください。'); return; } best[b.dataset.d] = b.dataset.k; ls.set('okt-best', best); renderMemory(); });
 $('mTheme').addEventListener('click', e => { const b = e.target.closest('button[data-th]'); if (!b) return; theme = b.dataset.th; ls.set('okt-theme', theme); renderMemory(); });
 $('mBook').addEventListener('input', e => { const t = e.target.closest('textarea'); if (t){ captions[t.dataset.d] = t.value; ls.set('okt-captions', captions); } });
+// iPhone sometimes hands over HEIC photos (or files from the Files app) with an empty type: decide by the name instead
+const VIDEO_EXT = {mp4:'video/mp4', m4v:'video/mp4', mov:'video/quicktime', qt:'video/quicktime', webm:'video/webm'};
+const extOf = f => ((f.name || '').match(/\.([a-z0-9]+)$/i) || [])[1]?.toLowerCase() || '';
+function mediaKind(f){
+  if (/^image\//.test(f.type)) return 'image';
+  if (/^video\//.test(f.type)) return 'video';
+  if (f.type) return '';
+  if (VIDEO_EXT[extOf(f)]) return 'video';
+  return 'image'; // unknown name: try it as a photo; if it can't be read, it shows 「送り直す」 with a message
+}
 function addFiles(files){
   if ([...files].some(f => f.type.startsWith('video/'))) primeAudio();
   if (!Sync.signedIn) { showGate('写真を共有するには入室してください。'); return; }
-  [...files].filter(f => /^(image|video)\//.test(f.type)).forEach(f => { const t = f.lastModified || Date.now();
-    uploads.push({key:'local:' + uid(), file:f, src:URL.createObjectURL(f), t, day:dayOf(t), video:f.type.startsWith('video/'), status:'wait', pct:0}); });
+  let added = 0, skipped = 0;
+  [...files].forEach(f => {
+    const kind = mediaKind(f); if (!kind) { skipped++; return; }
+    const t = f.lastModified || Date.now();
+    uploads.push({key:'local:' + uid(), file:f, src:URL.createObjectURL(f), t, day:dayOf(t), video:kind === 'video', status:'wait', pct:0}); added++;
+  });
+  if (added) toastNote(`${added}件を読み込んでいます…`);
+  if (skipped) toastNote(`${skipped}件は写真・動画として読み込めませんでした`);
+  if (!added && !skipped) toastNote('写真が選ばれていません');
   renderMemory(); pumpUploads();
 }
 $('mFile').addEventListener('change', e => { addFiles(e.target.files); e.target.value=''; });
@@ -2975,17 +2999,33 @@ async function loadMedia(){
 }
 function markMediaSeen(){ [...shared.values()].filter(x => x.inMemory).forEach(x => seenMedia.add(x.key)); newMedia = 0; saveSeenMedia(); }
 let mrT = null;
-function refreshMedia(){ clearTimeout(mrT); mrT = setTimeout(() => { if (view === 'memory') renderMemory(); lastKey = ''; render(); }, 120); }
+let progDone = 0, progT = null;
+function renderProg(){
+  const el = $('mProg'); if (!el) return;
+  const act = uploads.filter(u => u.status === 'wait' || u.status === 'up'), fail = uploads.filter(u => u.status === 'fail').length;
+  const total = act.length + progDone, cur = uploads.find(u => u.status === 'up');
+  clearTimeout(progT);
+  if (act.length) {
+    el.className = 'mprog'; el.hidden = false;
+    $('mProgT').textContent = `${cur && cur.stage === '読み込み中' ? '写真を読み込み中' : '家族に送っています'}… ${progDone + 1} / ${total}${cur && cur.pct ? `（${cur.pct}%）` : ''}`;
+  } else if (progDone || fail) {
+    el.className = 'mprog ' + (fail ? 'bad' : 'done'); el.hidden = false;
+    $('mProgT').textContent = fail ? `${progDone ? `${progDone}件送りました。` : ''}${fail}件は送れませんでした（写真を押すと送り直します）` : `✓ ${progDone}件を家族に共有しました`;
+    if (!fail) progT = setTimeout(() => { el.hidden = true; progDone = 0; }, 6000);
+  } else el.hidden = true;
+}
+function refreshMedia(){ renderProg(); clearTimeout(mrT); mrT = setTimeout(() => { if (view === 'memory') renderMemory(); lastKey = ''; render(); }, 120); }
 
 /* uploads: photos → JPEG (long side 2048px, ≤1MB); videos as-is up to 20MB */
 async function toJpeg(file){
   const url = URL.createObjectURL(file);
   try {
-    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; })
+      .catch(async () => { const b = await createImageBitmap(file); return {bmp:b, naturalWidth:b.width, naturalHeight:b.height}; });
     let scale = Math.min(1, 2048 / Math.max(img.naturalWidth, img.naturalHeight));
     for (let round = 0; round < 5; round++, scale *= .8) {
       const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * scale); c.height = Math.round(img.naturalHeight * scale);
-      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      c.getContext('2d').drawImage(img.bmp || img, 0, 0, c.width, c.height);
       for (const q of [.86, .78, .7, .6]) { const b = await new Promise(r => c.toBlob(r, 'image/jpeg', q)); if (b && b.size <= 990000) return b; }
     }
     throw Object.assign(new Error('too_big'), {msg:'写真を小さくできませんでした'});
@@ -3001,11 +3041,11 @@ async function pumpUploads(){
       it.status = 'up'; it.pct = 0; refreshMedia();
       try {
         let blob, ext;
-        if (!it.video) { blob = await toJpeg(it.file); ext = 'jpg'; }
+        if (!it.video) { it.stage = '読み込み中'; refreshMedia(); blob = await toJpeg(it.file); it.stage = ''; ext = 'jpg'; }
         else {
-          const type = it.file.type;
+          const type = it.file.type || VIDEO_EXT[extOf(it.file)] || '';
           if (!['video/mp4', 'video/quicktime', 'video/webm'].includes(type)) throw Object.assign(new Error('type'), {msg:'この形式の動画は共有できません（MP4・MOV・WebM）'});
-          blob = it.file; ext = {'video/mp4':'mp4', 'video/quicktime':'mov', 'video/webm':'webm'}[type];
+          blob = type === it.file.type ? it.file : new Blob([it.file], {type}); ext = {'video/mp4':'mp4', 'video/quicktime':'mov', 'video/webm':'webm'}[type];
           if (blob.size > SHRINK_FROM) { it.stage = '軽くしています'; refreshMedia();
             const small = await shrinkVideo(blob, p => { it.pct = p; refreshMedia(); }); it.stage = ''; it.pct = 0;
             if (small) { blob = small; ext = {'video/mp4':'mp4', 'video/webm':'webm'}[small.type] || ext; } }
@@ -3015,9 +3055,9 @@ async function pumpUploads(){
         await (it.video ? Sync.media.uploadDirect : Sync.media.upload)(path, blob, p => { it.pct = p; refreshMedia(); });
         if (!it.video) MDB.put(path, blob).catch(() => {});
         shared.set(path, {key:path, video:it.video, t:it.t, day:it.day, src:it.src, exp:Infinity, status:'ok', inMemory:true});
-        seenMedia.add(path); saveSeenMedia(); it.status = 'done'; sentNow++;
+        seenMedia.add(path); saveSeenMedia(); it.status = 'done'; sentNow++; progDone++;
       } catch (e) {
-        it.status = 'fail';
+        it.status = 'fail'; it.stage = '';
         it.msg = e.msg || ({media_too_large:'大きすぎて送れませんでした（50MBまで）', photo_capacity_reached:'共有の容量がいっぱいです', unsupported_media_type:'この形式は共有できません'}[e.message]) || '送れませんでした。押すと送り直します';
       }
       refreshMedia();
