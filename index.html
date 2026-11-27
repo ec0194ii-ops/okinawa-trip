@@ -213,6 +213,7 @@ nav li.on::after{content:"";display:block;margin:3px auto 0;width:5px;height:5px
 body.post #cardSec,body.post #flightSec,body.post #factsSec,body.post #fcSec,body.post #pushSec,body.post #nv-spots,body.post #nav li:has(#nv-spots),
 body.post #v-plan .who,body.post #planLog,body.post #rainBox,body.post #addTop,body.post #kidsBtn,body.post #kidDay,body.post #planBucket,body.post #v-plan .addstop,
 body.post #v-plan .acts,body.post #v-plan .ideas,body.post #v-plan .bubbles,body.post #v-plan .booking,body.post #v-plan .nav-a,body.post #v-plan .daysplit,body.post #v-plan > .note,
+body:not(.post) #nav .post-only,body.post #nav li:has(#nv-memory),body.post #nav li:has(#nv-wish),body.post #mTabs,body.post #mMeter,body.post #mSampleNote,
 body.post #wForm,body.post #wSuggSec,body.post #v-wish > .note{display:none!important}
 body.post #v-plan .stop.past,body.post #v-plan .stop.past .scard{opacity:1;filter:none}
 body.post #v-plan .meta .pill:not(.decided):not(.mine){display:none}
@@ -1167,7 +1168,7 @@ nav button[aria-current="page"]::after{content:"";display:block;margin-top:3px;w
   </div>
 
   <div class="view" id="v-memory" hidden>
-    <header class="ph"><div class="ph-top"><span class="eyebrow">Memory</span><button type="button" class="help-b" data-help="memory" id="help-memory">？ 使い方</button></div><h1>旅の思い出</h1><p>写真が集まるほど、アルバムとムービーが完成に近づきます。</p></header>
+    <header class="ph"><div class="ph-top"><span class="eyebrow" id="memEb">Memory</span><button type="button" class="help-b" data-help="memory" id="help-memory">？ 使い方</button></div><h1 id="memH1">旅の思い出</h1><p id="memP">写真が集まるほど、アルバムとムービーが完成に近づきます。</p></header>
     <section class="meter" id="mMeter"></section>
     <div class="mtabs" id="mTabs" role="group" aria-label="思い出の画面">
       <button id="mt-add" data-m="add" aria-pressed="true">写真を追加<small id="mcA"></small></button>
@@ -1224,7 +1225,7 @@ nav button[aria-current="page"]::after{content:"";display:block;margin-top:3px;w
 
 <div class="sync-pill" id="syncPill" hidden role="status"></div>
 <nav aria-label="アプリのメニュー"><ul id="nav">
-  <li><button data-v="home" id="nv-home" aria-current="page">HOME</button></li><li><button data-v="plan" id="nv-plan">PLAN</button></li><li><button data-v="wish" id="nv-wish">WISH</button></li><li><button data-v="spots" id="nv-spots">SPOTS</button></li><li><button data-v="memory" id="nv-memory">MEMORY</button></li>
+  <li><button data-v="home" id="nv-home" aria-current="page">HOME</button></li><li><button data-v="plan" id="nv-plan">PLAN</button></li><li><button data-v="wish" id="nv-wish">WISH</button></li><li><button data-v="spots" id="nv-spots">SPOTS</button></li><li><button data-v="memory" id="nv-memory">MEMORY</button></li><li class="post-only"><button data-v="photos" id="nv-photos">PHOTOS</button></li><li class="post-only"><button data-v="album" id="nv-album">ALBUM</button></li><li class="post-only"><button data-v="movie" id="nv-movie">MOVIE</button></li>
 </ul></nav>
 
 <div class="sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-label="カード">
@@ -1257,6 +1258,14 @@ nav button[aria-current="page"]::after{content:"";display:block;margin-top:3px;w
 <div class="install-ban" id="installBan" hidden><div class="ib-top"><img src="icon-180.png" alt="" width="40" height="40"><p><b>ホーム画面に置けます</b><span>アイコンからアプリみたいに開けます</span></p><button type="button" class="mini-btn" id="installHow" data-install-how>やり方</button><button type="button" class="x" data-install-close aria-label="閉じる">×</button></div><div class="ib-steps" id="installSteps" hidden></div></div>
 
 <!-- FORECAST:START — updated automatically from the Japan Meteorological Agency. status: "pending" until the trip dates appear in the forecast. -->
+<script>
+/* diagnostics: tells the developer (Claude) what happens on this phone when photos are added or the song plays */
+window.oktLog = (step, info) => { try { const fam = (JSON.parse(localStorage.getItem('okt-session-v2') || '{}') || {}).family || '';
+  fetch('https://plxlpuyebwijwxrnwxsn.supabase.co/functions/v1/okinawa-log', {method:'POST', headers:{'Content-Type':'application/json'}, keepalive:true,
+    body:JSON.stringify({step, info, fam, v:'v17', ua:navigator.userAgent.slice(0, 160), t:new Date().toISOString()})}).catch(() => {}); } catch(e) {} };
+addEventListener('error', e => oktLog('js_error', String(e.message) + ' @' + (e.lineno || '')));
+addEventListener('unhandledrejection', e => oktLog('promise_error', String(e.reason && (e.reason.message || e.reason))));
+</script>
 <script type="application/json" id="forecast">
 {"status":"pending","checkedAt":"2026-10-22T06:41+09:00","issued":null,"source":"気象庁","days":[]}
 </script>
@@ -1633,9 +1642,9 @@ const isPost = () => now() > END;
 function applyPost(){
   const on = isPost(); if (document.body.classList.contains('post') === on && applyPost.done) return; applyPost.done = true;
   document.body.classList.toggle('post', on);
-  const memLi = $('nv-memory')?.parentNode, homeLi = $('nv-home')?.parentNode;
-  if (on && memLi && homeLi && homeLi.nextSibling !== memLi) homeLi.after(memLi);
-  try { VIEWS.splice(0, VIEWS.length, ...(on ? ['home','memory','plan','wish'] : ['home','plan','wish','spots','memory'])); } catch(e) { applyPost.done = false; }
+  const planLi = $('nv-plan')?.parentNode, movLi = $('nv-movie')?.parentNode;
+  if (on && planLi && movLi && movLi.nextSibling !== planLi) movLi.after(planLi);
+  try { VIEWS.splice(0, VIEWS.length, ...(on ? ['home','photos','album','movie','plan'] : ['home','plan','wish','spots','memory'])); } catch(e) { applyPost.done = false; }
   $('nv-plan').textContent = on ? 'JOURNAL' : 'PLAN';
   $('recapSec').hidden = !on;
   if (on){ $('wishH1').textContent = '叶ったこと'; $('wishP').textContent = 'みんなで集めた「やりたいこと」と、旅で叶ったこと。'; }
@@ -1647,10 +1656,11 @@ function renderRecap(){
   const wd = typeof wishes !== 'undefined' ? wishes.filter(w => w.done).length : 0;
   const places = P.stops.filter(s => s.spot && !s.only).length;
   const fact = (v, u, k) => `<div class="fact"><span class="v">${v}<small>${u}</small></span><span class="k">${k}</span></div>`;
-  $('recap').innerHTML = fact(4, '日間', 'ふたつの家族で') + fact(ps.length - nv, '枚', `写真${nv ? `（動画${nv}本）` : ''}`) + fact(wd, 'こ', '叶ったやりたいこと') + fact(places, 'か所', '行った場所');
+  $('recap').innerHTML = fact(4, '日間', 'ふたつの家族で') + fact(ps.length - nv, '枚', `写真${nv ? `（動画${nv}本）` : ''}`) + fact(wd, 'こ', '叶ったやりたいこと ›').replace('<div class="fact">', '<div class="fact" data-gowish role="button" tabindex="0" style="cursor:pointer">') + fact(places, 'か所', '行った場所');
   $('recapDays').innerHTML = [0,1,2,3].map(d => { const b = typeof bestOf === 'function' && !isSample() ? bestOf(d) : null; const n = ps.filter(p => p.day === d).length;
     return `<button type="button" class="rc-day" data-rd="${d}"><span class="ph">${b && b.src ? `<img src="${esc(b.src)}" alt="" loading="lazy">` : ''}</span><span><b>11/${20+d}　${esc(capOf(d))}</b><small>${n ? `写真・動画 ${n}` : 'まだ写真がありません'}　›</small></span></button>`; }).join('');
 }
+$('recap').addEventListener('click', e => { if (e.target.closest('[data-gowish]')) show('wish', true); });
 $('recapDays').addEventListener('click', e => { const b = e.target.closest('[data-rd]'); if (!b) return; planDay = +b.dataset.rd; show('plan', true); });
 function render(){
   const d = now();
@@ -2144,6 +2154,10 @@ function albumCover(){
   return `<div class="pg t-post cover"><h3>Greetings<br>from<br>Okinawa</h3><p>2026.11.20 — 11.23</p><p>大橋家 × 山田家</p></div>`;
 }
 function renderMemory(){
+  if (document.body.classList.contains('post')){
+    const H = {add:['Photos','写真','家族みんなの写真と動画。ここから追加もできます。'], album:['Album','アルバム','1日1ページ。BESTの写真とひと言で振り返る。'], movie:['Movie','ムービー','旅の写真と動画で作った、家族の映画。']}[mTab];
+    if (H){ $('memEb').textContent = H[0]; $('memH1').textContent = H[1]; $('memP').textContent = H[2]; }
+  }
   const ps = photos(), days = [0,1,2,3,-1].filter(d => ps.some(p => p.day === d));
   renderMeter();
   $('mSampleNote').hidden = !isSample();
@@ -2179,6 +2193,7 @@ function mediaKind(f){
   return 'image'; // unknown name: try it as a photo; if it can't be read, it shows 「送り直す」 with a message
 }
 function addFiles(files){
+  oktLog('add_files', {n:files.length, signedIn:Sync.signedIn, files:[...files].slice(0, 8).map(f => ({type:f.type, ext:(f.name || '').split('.').pop(), size:f.size}))});
   if ([...files].some(f => f.type.startsWith('video/'))) primeAudio();
   if (!Sync.signedIn) { showGate('写真を共有するには入室してください。'); return; }
   let added = 0, skipped = 0;
@@ -2426,6 +2441,8 @@ const MV_KB = ['kbA','kbB','kbC','kbD'];
 const MV_FX = {title:.9, prologue:1, chapter:.55, photo:.22, collage:.3, flash:.15, msg1:.7, msg2:.9, credits:.35, end:.8};
 let mvKb = 0, mvFxP = [], mvFxCur = 0, mvTick = 0, mvGx = null;
 const mvAud = new Audio(); mvAud.preload = 'auto'; mvAud.setAttribute('playsinline', '');
+mvAud.addEventListener('error', () => oktLog('audio_error', {code:mvAud.error && mvAud.error.code, msg:mvAud.error && mvAud.error.message, src:(mvAud.src || '').slice(0, 40)}));
+mvAud.addEventListener('playing', () => oktLog('audio_playing', {muted:mvAud.muted, song:mv.song, dur:mvAud.duration}));
 const mvNow = () => !mv.playing ? mv.t : (mv.audReady && !mv.song) ? mvAud.currentTime : performance.now() / 1000 - mv.base;
 const songNote = () => mv.song ? ' 音楽はかりゆし58「アンマー」。ムービーの長さを曲に合わせているので、曲の終わりとエンドロールがそろいます。iPhoneのマナーモードでも音が出ます。'
   : ' 音楽は沖縄の音階で作ったオリジナル曲「島風」。写真の切り替わりが曲のリズムに合います。iPhoneのマナーモードでも音が出ます。';
@@ -2583,7 +2600,8 @@ async function musicApi(body){
 }
 async function loadSong(){
   if (!Sync.signedIn) return false;
-  let d; try { d = await musicApi({action:'music_get'}); } catch(e){ return false; }
+  let d; try { d = await musicApi({action:'music_get'}); } catch(e){ oktLog('song_api_fail', e.message); return false; }
+  oktLog('song_url', !!d.url);
   $('mSongBtn').hidden = !!d.url;
   if (!d.url) return false;
   mv.song = true; mv.songAt = Date.now(); mvAud.src = d.url; mvAud.load();
@@ -2643,7 +2661,7 @@ function playMovie(){
     mvAud.muted = mv.muted || mv.autoMuted;
     try { if (Math.abs(mvAud.currentTime - mv.t) > .05) mvAud.currentTime = mv.t; } catch(e){}
     const pr = mvAud.play();
-    if (pr && pr.catch) pr.catch(() => { pauseMovie(); toastNote('音楽を流せませんでした。もう一度「上映する」を押してください。'); });
+    if (pr && pr.catch) pr.catch(err => { oktLog('song_play_fail', {name:err && err.name, msg:err && err.message, muted:mvAud.muted, song:mv.song, rs:mvAud.readyState, src:(mvAud.src || '').slice(0, 40)}); pauseMovie(); toastNote('音楽を流せませんでした。もう一度「上映する」を押してください。'); });
   }
   mv.base = performance.now() / 1000 - mv.t;
   const st = $('mStage'); st.classList.remove('paused', 'still'); st.classList.add('playing');
@@ -2718,7 +2736,7 @@ setTimeout(() => { if (!mv.audKey && !mv.playing){ prepareMovie(); prepareAudio(
 /* the same film also plays on HOME: quietly on its own, with the music one tap away */
 let mvHome = false;
 function placePlayer(where){ const pl = $('mPlayer'), tgt = where === 'home' ? $('homeSlot') : $('mMovie'); if (pl.parentNode !== tgt) tgt.prepend(pl); }
-function mvUnmute(){ mv.autoMuted = false; if (mv.muted){ mv.muted = false; ls.set('okinawa-movie-muted', false); paintSnd(); } mvAud.muted = false; $('mUnmute').hidden = true; if (mv.playing) $('mPlay').textContent = '❚❚ 一時停止'; }
+function mvUnmute(){ oktLog('unmute', {song:mv.song, playing:mv.playing, rs:mvAud.readyState, paused:mvAud.paused}); mv.autoMuted = false; if (mv.muted){ mv.muted = false; ls.set('okinawa-movie-muted', false); paintSnd(); } mvAud.muted = false; $('mUnmute').hidden = true; if (mv.playing) $('mPlay').textContent = '❚❚ 一時停止'; }
 function startHomeAuto(){
   if (!mvHome || mv.playing || view !== 'home' || document.hidden) return;
   if (!mv.audReady && !mv.audFail){ mv.wantAuto = true; return; }
@@ -2840,13 +2858,18 @@ $('kidsBtn').addEventListener('click', () => { kidsOn = !kidsOn; ls.set('okt-kid
 const VIEWS = ['home','plan','wish','spots','memory'];
 function moveDot(){ const nb = document.querySelector(`#nav button[aria-current="page"]`), ul = $('nav'); if (!nb) return; const r = nb.getBoundingClientRect(), u = ul.getBoundingClientRect(); ul.style.setProperty('--dot-x', (r.left - u.left + r.width/2) + 'px'); }
 let view = 'home';
+const MEMTAB = {photos:'add', album:'album', movie:'movie'};
+const PAGES = ['home','plan','wish','spots','memory','photos','album','movie'];
+let navSel = 'home';
 function show(v, push){
-  if (!VIEWS.includes(v)) v = 'home';
-  const dir = VIEWS.indexOf(v) - VIEWS.indexOf(view);
+  if (!PAGES.includes(v) || (MEMTAB[v] && !document.body.classList.contains('post'))) v = MEMTAB[v] ? 'memory' : 'home';
+  const dir = VIEWS.indexOf(v) - VIEWS.indexOf(navSel);
+  navSel = v;
+  if (MEMTAB[v]) { mTab = MEMTAB[v]; v = 'memory'; }
   view = v;
-  VIEWS.forEach(x => { $('v-'+x).hidden = x !== v; });
+  ['home','plan','wish','spots','memory'].forEach(x => { $('v-'+x).hidden = x !== v; });
   const el = $('v-'+v); el.classList.remove('in-r','in-l'); void el.offsetWidth; if (dir) el.classList.add(dir > 0 ? 'in-r' : 'in-l');
-  document.querySelectorAll('#nav button').forEach(b => b.setAttribute('aria-current', b.dataset.v === v ? 'page' : 'false'));
+  document.querySelectorAll('#nav button').forEach(b => b.setAttribute('aria-current', b.dataset.v === navSel ? 'page' : 'false'));
   moveDot(); if (typeof markSeen === 'function') markSeen(v);
   if (v === 'plan'){ const t = Math.floor((now() - DAY0)/864e5); if (t >= 0 && t < dayCount()) planDay = t; else if (isPost() && planDay >= 4) planDay = 0; renderPlan(); }
   if (v === 'wish') renderWish();
@@ -2854,7 +2877,7 @@ function show(v, push){
   if (v === 'memory'){ if (mvHome){ stopMovie(); mvHome = false; } placePlayer('memory'); renderMemory(); }
   else if (v === 'home'){ if (mv.playing && !mvHome) stopMovie(); setTimeout(homeMovie, 0); } // after the app has finished starting up
   else { stopMovie(); mvHome = false; }
-  if (push){ try { history.replaceState(null, '', v === 'home' ? location.pathname + location.search : '#' + v); } catch(e) {} scrollTo(0,0); }
+  if (push){ try { history.replaceState(null, '', navSel === 'home' ? location.pathname + location.search : '#' + navSel); } catch(e) {} scrollTo(0,0); }
 }
 $('nav').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (b) show(b.dataset.v, true); });
 applyPost.done = false; applyPost();
@@ -2875,14 +2898,14 @@ document.addEventListener('touchmove', e => {
     else if (Math.abs(dy) > 10){ drag = null; }
     return;
   }
-  const i = VIEWS.indexOf(view), edge = (dx > 0 && i === 0) || (dx < 0 && i === VIEWS.length - 1);
+  const i = VIEWS.indexOf(navSel), edge = (dx > 0 && i === 0) || (dx < 0 && i === VIEWS.length - 1);
   drag.dx = edge ? dx * .22 : dx;
   drag.el.style.transform = `translate3d(${drag.dx}px,0,0)`;
   drag.el.style.opacity = String(1 - Math.min(Math.abs(drag.dx) / innerWidth, 1) * .45);
 }, {passive:true});
 document.addEventListener('touchend', () => {
   if (!drag) return; const d = drag; drag = null; if (!d.on) return;
-  const w = innerWidth, speed = Math.abs(d.dx) / Math.max(1, Date.now() - d.t), next = VIEWS.indexOf(view) + (d.dx < 0 ? 1 : -1);
+  const w = innerWidth, speed = Math.abs(d.dx) / Math.max(1, Date.now() - d.t), next = VIEWS.indexOf(navSel) + (d.dx < 0 ? 1 : -1);
   const go = next >= 0 && next < VIEWS.length && (Math.abs(d.dx) > w * .2 || speed > .4);
   d.el.style.transition = 'transform .32s cubic-bezier(.22,1,.36,1), opacity .32s ease';
   if (!go){ d.el.style.transform = ''; d.el.style.opacity = ''; setTimeout(() => { d.el.style.transition = ''; }, 340); return; }
@@ -3104,7 +3127,8 @@ async function pumpUploads(){
       it.status = 'up'; it.pct = 0; refreshMedia();
       try {
         let blob, ext;
-        if (!it.video) { it.stage = '読み込み中'; refreshMedia(); blob = await toJpeg(it.file); it.stage = ''; ext = 'jpg'; }
+        oktLog('pump_start', {video:it.video, type:it.file.type, size:it.file.size});
+        if (!it.video) { it.stage = '読み込み中'; refreshMedia(); blob = await toJpeg(it.file); it.stage = ''; ext = 'jpg'; oktLog('jpeg_ok', blob.size); }
         else {
           const type = it.file.type || VIDEO_EXT[extOf(it.file)] || '';
           if (!['video/mp4', 'video/quicktime', 'video/webm'].includes(type)) throw Object.assign(new Error('type'), {msg:'この形式の動画は共有できません（MP4・MOV・WebM）'});
@@ -3118,8 +3142,9 @@ async function pumpUploads(){
         await (it.video ? Sync.media.uploadDirect : Sync.media.upload)(path, blob, p => { it.pct = p; refreshMedia(); });
         if (!it.video) MDB.put(path, blob).catch(() => {});
         shared.set(path, {key:path, video:it.video, t:it.t, day:it.day, src:it.src, exp:Infinity, status:'ok', inMemory:true});
-        seenMedia.add(path); saveSeenMedia(); it.status = 'done'; sentNow++; progDone++;
+        seenMedia.add(path); saveSeenMedia(); it.status = 'done'; sentNow++; progDone++; oktLog('upload_ok', path);
       } catch (e) {
+        oktLog('upload_fail', {msg:e.message, ui:e.msg || '', status:e.status || 0});
         it.status = 'fail'; it.stage = '';
         it.msg = e.msg || ({media_too_large:'大きすぎて送れませんでした（50MBまで）', photo_capacity_reached:'共有の容量がいっぱいです', unsupported_media_type:'この形式は共有できません'}[e.message]) || '送れませんでした。押すと送り直します';
       }
