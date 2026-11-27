@@ -2538,12 +2538,17 @@ mvAud.addEventListener('loadedmetadata', () => {
   if (Math.abs(len - mv.songLen) < 1) return;
   mv.songLen = len; if (!mv.playing && mv.t === 0){ prepareMovie(); paintProgress(0); }
 });
+// the song arrives a few seconds after the screen is drawn: rewrite the 「アンマー」 labels once it is here
+function refreshSongLabels(){
+  if (view === 'home' && !mv.playing) homeMovie();
+  else if (view === 'memory' && typeof renderMemory === 'function') renderMemory();
+}
 function prepareAudio(){
   if (mv.song){ if (!mv.audReady){ mv.audReady = true; mv.audFail = false; paintPlay(); } return; }
   if (!mv.songTried && Sync.signedIn){
     mv.songTried = true; mv.audReady = false; mv.audFail = false; paintPlay();
     loadSong().then(ok => {
-      if (ok){ mv.audKey = 'song'; mv.audReady = true; if (!mv.playing){ prepareMovie(); paintProgress(0); } paintPlay(); if (mv.wantAuto){ mv.wantAuto = false; startHomeAuto(); } }
+      if (ok){ mv.audKey = 'song'; mv.audReady = true; if (!mv.playing){ prepareMovie(); paintProgress(0); } paintPlay(); refreshSongLabels(); if (mv.wantAuto){ mv.wantAuto = false; startHomeAuto(); } }
       else prepareAudio();
     });
     return;
@@ -2651,7 +2656,7 @@ document.addEventListener('fullscreenchange', () => { if (!document.fullscreenEl
 document.addEventListener('visibilitychange', () => { if (document.hidden && mv.playing) pauseMovie(); });
 window.addEventListener('resize', () => { if (mv.playing) sizeFx(); });
 // prepare the music quietly in the background soon after the app opens, so the film is ready when you are
-setTimeout(() => { if (!mv.audKey && !mv.playing){ prepareMovie(); prepareAudio(); } }, 4000);
+setTimeout(() => { if (!mv.audKey && !mv.playing){ prepareMovie(); prepareAudio(); } }, 800);
 
 /* the same film also plays on HOME: quietly on its own, with the music one tap away */
 let mvHome = false;
