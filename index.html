@@ -209,6 +209,24 @@ nav li.on::after{content:"";display:block;margin:3px auto 0;width:5px;height:5px
 .days button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .days button[aria-pressed="true"] small{color:inherit;opacity:.75}
 .dayhead{display:flex;flex-direction:column;gap:2px}
+/* after the trip: a memory book, not a planner */
+body.post #cardSec,body.post #flightSec,body.post #factsSec,body.post #fcSec,body.post #pushSec,body.post #nv-spots,body.post #nav li:has(#nv-spots),
+body.post #v-plan .who,body.post #planLog,body.post #rainBox,body.post #addTop,body.post #kidsBtn,body.post #kidDay,body.post #planBucket,body.post #v-plan .addstop,
+body.post #v-plan .acts,body.post #v-plan .ideas,body.post #v-plan .bubbles,body.post #v-plan .booking,body.post #v-plan .nav-a,body.post #v-plan .daysplit,body.post #v-plan > .note,
+body.post #wForm,body.post #wSuggSec,body.post #v-wish > .note{display:none!important}
+body.post #v-plan .stop.past,body.post #v-plan .stop.past .scard{opacity:1;filter:none}
+body.post #v-plan .meta .pill:not(.decided):not(.mine){display:none}
+.daypics .more.solo{width:auto;height:auto;padding:12px 16px;border-radius:12px}
+.daypics{display:flex;gap:8px;overflow-x:auto;margin:10px 0 4px;padding-bottom:4px;scroll-snap-type:x mandatory}
+.daypics button{flex:none;width:96px;height:96px;border:0;padding:0;border-radius:12px;overflow:hidden;background:#e8eef0;scroll-snap-align:start;position:relative}
+.daypics img,.daypics video{width:100%;height:100%;object-fit:cover;display:block}
+.daypics .vid::after{content:"▶";position:absolute;inset:auto 6px 4px auto;color:#fff;font-size:12px;text-shadow:0 1px 3px rgba(0,0,0,.5)}
+.daypics .more{display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;color:inherit}
+.rc-days{display:grid;gap:8px;margin-top:12px}
+.rc-day{display:flex;gap:12px;align-items:center;width:100%;text-align:left;border:0;background:rgba(5,20,30,.04);border-radius:14px;padding:8px;color:inherit;font:inherit}
+.rc-day .ph{width:64px;height:64px;flex:none;border-radius:10px;overflow:hidden;background:#dfe8ea}
+.rc-day .ph img{width:100%;height:100%;object-fit:cover;display:block}
+.rc-day b{display:block;font-size:15px}.rc-day small{opacity:.7;font-size:12px}
 .dayhead h2{font-size:26px}
 .dayhead p{margin:0;color:var(--soft);font-size:13.5px}
 .ribbon{display:flex;align-items:center;gap:0;overflow-x:auto;scrollbar-width:none;padding:6px 2px}
@@ -1053,6 +1071,12 @@ nav button[aria-current="page"]::after{content:"";display:block;margin-top:3px;w
     </div>
   </section>
 
+  <section class="sec recap" id="recapSec" hidden>
+    <div class="sec-h"><h2>旅のまとめ</h2><span>2026.11.20 — 23</span></div>
+    <div class="facts" id="recap"></div>
+    <div class="rc-days" id="recapDays"></div>
+  </section>
+
   <section class="sec" id="newsSec" hidden>
     <div class="sec-h"><h2>おしらせ</h2><button type="button" class="mini-btn" id="newsRead">すべて既読にする</button></div>
     <div class="news" id="newsList"></div>
@@ -1075,7 +1099,7 @@ nav button[aria-current="page"]::after{content:"";display:block;margin-top:3px;w
     <div class="flights" id="flights"></div>
   </section>
 
-  <section class="sec">
+  <section class="sec" id="factsSec">
     <div class="sec-h"><h2>11月下旬の沖縄</h2><span>例年の目安</span></div>
     <div class="facts">
       <div class="fact"><span class="v">24<small>℃</small></span><span class="k">日中の気温（那覇）</span></div>
@@ -1110,12 +1134,13 @@ nav button[aria-current="page"]::after{content:"";display:block;margin-top:3px;w
   </div>
 
   <div class="view" id="v-plan" hidden>
-    <header class="ph"><div class="ph-top"><span class="eyebrow">Plan</span><button type="button" class="help-b" data-help="plan" id="help-plan">？ 使い方</button></div><h1 id="planH1">4日間の旅程</h1><p>だれでも予定を足したり変えたりできます。気になる場所は「場所候補」に入れておこう。</p></header>
+    <header class="ph"><div class="ph-top"><span class="eyebrow" id="planEb">Plan</span><button type="button" class="help-b" data-help="plan" id="help-plan">？ 使い方</button></div><h1 id="planH1">4日間の旅程</h1><p id="planP">だれでも予定を足したり変えたりできます。気になる場所は「場所候補」に入れておこう。</p></header>
     <div class="who"><span>編集する人</span><div class="seg" id="whoSeg" role="group" aria-label="編集する人"></div></div>
     <div class="log" id="planLog"></div>
     <div class="days" id="planDays" role="group" aria-label="日付を選ぶ"></div>
     <div class="dayhead"><h2 id="planTitle"></h2><p id="planSub"></p></div>
     <div class="rain" id="rainBox" hidden></div>
+    <div class="daypics" id="planPics" hidden></div>
     <button type="button" class="add-top" id="addTop"><b>＋</b>予定を追加</button>
     <button type="button" class="kids-b" id="kidsBtn" aria-pressed="false"><span class="kb-ic" aria-hidden="true"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="13" cy="24" r="10" fill="#FFDDB8"/><path d="M3.2 22.8C3 16.5 7.5 13 13 13s10 3.5 9.8 9.8c-2-2.2-5-3.4-8-3.4-1.4 0-2.4-.6-2.9-1.6-1.2 2.2-4 3.6-8.7 5z" fill="#5A3B2A"/><circle cx="9.6" cy="25" r="1.5" fill="#3B2A20"/><circle cx="16.4" cy="25" r="1.5" fill="#3B2A20"/><ellipse cx="7.4" cy="28.2" rx="1.8" ry="1.1" fill="#FF8F9C" opacity=".75"/><ellipse cx="18.6" cy="28.2" rx="1.8" ry="1.1" fill="#FF8F9C" opacity=".75"/><path d="M11 28.2q2 2.6 4 0z" fill="#E8505B"/><circle cx="27.5" cy="25.5" r="9.5" fill="#FFE3C6"/><circle cx="20.5" cy="18.5" r="3" fill="#7A4A2E"/><circle cx="34.5" cy="18.5" r="3" fill="#7A4A2E"/><path d="M18 25c0-6 4.2-9.5 9.5-9.5S37 19 37 25c-2-3-5.6-4.6-9.5-4.6S20 22 18 25z" fill="#7A4A2E"/><path d="M23.6 26.2q1.6-1.8 3.2 0M28.2 26.2q1.6-1.8 3.2 0" stroke="#3B2A20" stroke-width="1.4" fill="none" stroke-linecap="round"/><ellipse cx="22.5" cy="29.4" rx="1.7" ry="1.1" fill="#FF8F9C" opacity=".75"/><ellipse cx="32.5" cy="29.4" rx="1.7" ry="1.1" fill="#FF8F9C" opacity=".75"/><path d="M26 29.4q1.5 2.2 3 0z" fill="#E8505B"/></svg></span><span><b>こどもたちが楽しめるポイント</b><small id="kidsSub">タップで、行く場所ごとに表示</small></span></button>
     <div class="kid-day" id="kidDay" hidden></div>
@@ -1126,10 +1151,10 @@ nav button[aria-current="page"]::after{content:"";display:block;margin-top:3px;w
   </div>
 
   <div class="view" id="v-wish" hidden>
-    <header class="ph"><div class="ph-top"><span class="eyebrow">Wish</span><button type="button" class="help-b" data-help="wish" id="help-wish">？ 使い方</button></div><h1>やりたいこと</h1><p>行きたい・食べたい・見たいを集めて、叶ったらスタンプを押そう。</p></header>
+    <header class="ph"><div class="ph-top"><span class="eyebrow">Wish</span><button type="button" class="help-b" data-help="wish" id="help-wish">？ 使い方</button></div><h1 id="wishH1">やりたいこと</h1><p id="wishP">行きたい・食べたい・見たいを集めて、叶ったらスタンプを押そう。</p></header>
     <div class="wprog"><div class="top"><small>叶ったこと</small><b id="wDone">0</b></div><div class="stamps" id="wStamps"></div></div>
     <form class="wadd" id="wForm"><input id="wInput" aria-label="やりたいこと" placeholder="例：ジンベエザメの前で家族写真" maxlength="60" autocomplete="off"><button type="submit">追加</button></form>
-    <div class="sec"><span class="note">カードからのおすすめ</span><div class="sugg" id="wSugg"></div></div>
+    <div class="sec" id="wSuggSec"><span class="note">カードからのおすすめ</span><div class="sugg" id="wSugg"></div></div>
     <div class="wlist" id="wList"></div>
     <p class="note">追加・いいね・「叶った」は、家族みんなに共有されます。</p>
   </div>
@@ -1604,8 +1629,32 @@ sizeWaves(); addEventListener('resize', sizeWaves); requestAnimationFrame(drawWa
 
 /* ---------- loop & preview ---------- */
 let lastMinute = '';
+const isPost = () => now() > END;
+function applyPost(){
+  const on = isPost(); if (document.body.classList.contains('post') === on && applyPost.done) return; applyPost.done = true;
+  document.body.classList.toggle('post', on);
+  const memLi = $('nv-memory')?.parentNode, homeLi = $('nv-home')?.parentNode;
+  if (on && memLi && homeLi && homeLi.nextSibling !== memLi) homeLi.after(memLi);
+  try { VIEWS.splice(0, VIEWS.length, ...(on ? ['home','memory','plan','wish'] : ['home','plan','wish','spots','memory'])); } catch(e) { applyPost.done = false; }
+  $('nv-plan').textContent = on ? 'JOURNAL' : 'PLAN';
+  $('recapSec').hidden = !on;
+  if (on){ $('wishH1').textContent = '叶ったこと'; $('wishP').textContent = 'みんなで集めた「やりたいこと」と、旅で叶ったこと。'; }
+  if (typeof moveDot === 'function') setTimeout(moveDot, 0);
+}
+function renderRecap(){
+  if (!isPost()) return;
+  const ps = typeof mediaItems === 'function' ? mediaItems().filter(p => p.day >= 0) : [], nv = ps.filter(p => p.video).length;
+  const wd = typeof wishes !== 'undefined' ? wishes.filter(w => w.done).length : 0;
+  const places = P.stops.filter(s => s.spot && !s.only).length;
+  const fact = (v, u, k) => `<div class="fact"><span class="v">${v}<small>${u}</small></span><span class="k">${k}</span></div>`;
+  $('recap').innerHTML = fact(4, '日間', 'ふたつの家族で') + fact(ps.length - nv, '枚', `写真${nv ? `（動画${nv}本）` : ''}`) + fact(wd, 'こ', '叶ったやりたいこと') + fact(places, 'か所', '行った場所');
+  $('recapDays').innerHTML = [0,1,2,3].map(d => { const b = typeof bestOf === 'function' && !isSample() ? bestOf(d) : null; const n = ps.filter(p => p.day === d).length;
+    return `<button type="button" class="rc-day" data-rd="${d}"><span class="ph">${b && b.src ? `<img src="${esc(b.src)}" alt="" loading="lazy">` : ''}</span><span><b>11/${20+d}　${esc(capOf(d))}</b><small>${n ? `写真・動画 ${n}` : 'まだ写真がありません'}　›</small></span></button>`; }).join('');
+}
+$('recapDays').addEventListener('click', e => { const b = e.target.closest('[data-rd]'); if (!b) return; planDay = +b.dataset.rd; show('plan', true); });
 function render(){
   const d = now();
+  try { applyPost(); renderRecap(); } catch(e) {} // parts of the page are still starting up on the first frames
   renderHero(d);
   const mk = Math.floor(d/6e4);
   if (mk !== lastMinute){ lastMinute = mk; paintSky(d); renderFlights(d); renderCards(d); }
@@ -1763,8 +1812,15 @@ function renderPlan(){
   $('planLog').innerHTML = changeLog(['plan','spot']).slice(0, 3).map(l => `<div>${famChip(l.who)}<span>${esc(l.text)}</span><time>${ago(l.at)}</time></div>`).join('');
   if (planDay >= dayCount()) planDay = dayCount() - 1;
   $('planDays').style.setProperty('--nd', dayCount());
-  $('planH1').textContent = `${dayCount()}日間の旅程`;
-  $('planDays').innerHTML = DAYS.slice(0, dayCount()).map((x,i) => { const c = P.ideas.filter(z => z.d === i).length; return `<button id="pd-${i}" data-i="${i}" aria-pressed="${i===planDay}"><small>${x.wd}</small><b>11/${20+i}</b><small>${i===tripIdx ? 'TODAY' : c ? `候補 ${c}` : 'DAY '+i}</small></button>`; }).join('');
+  const post = isPost();
+  $('planEb').textContent = post ? 'Journal' : 'Plan';
+  $('planH1').textContent = post ? '旅のきろく' : `${dayCount()}日間の旅程`;
+  $('planP').textContent = post ? '日ごとに、行った場所とその日の写真をふり返れます。' : 'だれでも予定を足したり変えたりできます。気になる場所は「場所候補」に入れておこう。';
+  { const pics = post && typeof mediaItems === 'function' ? mediaItems().filter(p => p.day === planDay) : [];
+    $('planPics').hidden = !post;
+    $('planPics').innerHTML = !post ? '' : pics.length ? pics.slice(0, 30).map(p => `<button type="button" data-goto-mem class="${p.video ? 'vid' : ''}">${p.video ? `<video src="${esc(p.src)}#t=0.5" muted playsinline preload="metadata"></video>` : `<img src="${esc(p.src)}" alt="" loading="lazy">`}</button>`).join('') + (pics.length > 30 ? `<button type="button" data-goto-mem class="more">+${pics.length - 30}</button>` : '')
+      : `<button type="button" data-goto-mem class="more solo">＋ この日の写真を入れる</button>`; }
+  $('planDays').innerHTML = DAYS.slice(0, dayCount()).map((x,i) => { const c = P.ideas.filter(z => z.d === i).length; return `<button id="pd-${i}" data-i="${i}" aria-pressed="${i===planDay}"><small>${x.wd}</small><b>11/${20+i}</b><small>${post ? (i === 4 ? '大橋家' : DAYWORD[i] ? 'DAY ' + (i + 1) : '') : i===tripIdx ? 'TODAY' : c ? `候補 ${c}` : 'DAY '+i}</small></button>`; }).join('');
   $('planTitle').textContent = dayText(planDay).title; $('planSub').textContent = dayText(planDay).sub;
   const stops = P.stops.filter(s => s.d === planDay).sort(byTime);
   $('planRibbon').innerHTML = stops.map(s => { const pk = P.ideas.find(i => i.stop === s.id && i.picked); return `<span>${esc(pk ? pk.name : s.title.replace(/^.*｜/,''))}</span>`; }).join('<i></i>');
@@ -1795,6 +1851,7 @@ function renderPlan(){
   $('planBucket').innerHTML = `<h3>この日のどこかで</h3><p>時間は決めずに、行けたらいいなという場所候補を置いておけます。</p><div class="irow">${loose.map(ideaCard).join('')}<button type="button" class="idea add" data-add-idea="" data-day="${planDay}"><b>＋</b>場所候補を追加</button></div>`;
 }
 $('whoSeg').addEventListener('click', e => { const b = e.target.closest('button[data-who]'); if (!b) return; showGate('家族を切り替えるには、合言葉でもう一度入室してください。'); });
+$('planPics').addEventListener('click', e => { if (e.target.closest('[data-goto-mem]')) show('memory', true); });
 $('planDays').addEventListener('click', e => { const b = e.target.closest('button[data-i]'); if (!b) return; planDay = +b.dataset.i; renderPlan(); });
 function onPlanClick(e){
   const t = e.target.closest('button'); if (!t) return;
@@ -1993,7 +2050,7 @@ function renderWish(){
   countUp($('wDone'), done);
   $('wStamps').innerHTML = done ? wishes.filter(w => w.done).map((w,i) => `<span class="st" title="${esc(w.t)}">${i+1}</span>`).join('') : '<span class="note">叶ったら「叶った」を押そう。ひとつずつ数が増えていきます。</span>';
   $('wSugg').innerHTML = SUGG.filter(s => !wishes.some(w => w.t === s)).slice(0,5).map(s => `<button data-s="${esc(s)}">＋ ${esc(s)}</button>`).join('');
-  const order = [...wishes.keys()].sort((a,b) => (!!wishes[a].done - !!wishes[b].done) || (wishes[b].like - wishes[a].like));
+  const order = [...wishes.keys()].sort((a,b) => (isPost() ? (!!wishes[b].done - !!wishes[a].done) : (!!wishes[a].done - !!wishes[b].done)) || (wishes[b].like - wishes[a].like));
   $('wList').innerHTML = order.map(i => { const w = wishes[i], src = imgSrc(w.img || autoImg(w.t)); return `<div class="wish ${w.done?'done':''} ${justDone===i?'justdone':''}">
     <div class="wimg">${src ? `<img src="${src}" alt="" loading="lazy">` : `<div class="typo cat-tip"><span>${esc(w.t.slice(0,4))}</span></div>`}${w.done ? '<span class="stamp">叶った</span>' : ''}</div>
     <div class="wbody"><span class="tx">${esc(w.t)}<small>${w.done ? `${w.done} に叶った` : w.by ? `${esc(w.by)}のやりたいこと` : 'やりたかったら ♡'}</small></span>
@@ -2791,7 +2848,7 @@ function show(v, push){
   const el = $('v-'+v); el.classList.remove('in-r','in-l'); void el.offsetWidth; if (dir) el.classList.add(dir > 0 ? 'in-r' : 'in-l');
   document.querySelectorAll('#nav button').forEach(b => b.setAttribute('aria-current', b.dataset.v === v ? 'page' : 'false'));
   moveDot(); if (typeof markSeen === 'function') markSeen(v);
-  if (v === 'plan'){ const t = Math.floor((now() - DAY0)/864e5); if (t >= 0 && t < dayCount()) planDay = t; renderPlan(); }
+  if (v === 'plan'){ const t = Math.floor((now() - DAY0)/864e5); if (t >= 0 && t < dayCount()) planDay = t; else if (isPost() && planDay >= 4) planDay = 0; renderPlan(); }
   if (v === 'wish') renderWish();
   if (v === 'spots') renderSpots();
   if (v === 'memory'){ if (mvHome){ stopMovie(); mvHome = false; } placePlayer('memory'); renderMemory(); }
@@ -2800,6 +2857,7 @@ function show(v, push){
   if (push){ try { history.replaceState(null, '', v === 'home' ? location.pathname + location.search : '#' + v); } catch(e) {} scrollTo(0,0); }
 }
 $('nav').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (b) show(b.dataset.v, true); });
+applyPost.done = false; applyPost();
 show((location.hash || '').slice(1), false);
 /* swipe between pages: the page follows the finger */
 let drag = null;
@@ -3019,7 +3077,7 @@ function renderProg(){
     if (!fail) progT = setTimeout(() => { el.hidden = true; progDone = 0; }, 6000);
   } else el.hidden = true;
 }
-function refreshMedia(){ renderProg(); clearTimeout(mrT); mrT = setTimeout(() => { if (view === 'memory') renderMemory(); lastKey = ''; render(); }, 120); }
+function refreshMedia(){ renderProg(); clearTimeout(mrT); mrT = setTimeout(() => { if (view === 'memory') renderMemory(); if (view === 'plan') renderPlan(); lastKey = ''; render(); }, 120); }
 
 /* uploads: photos → JPEG (long side 2048px, ≤1MB); videos as-is up to 20MB */
 async function toJpeg(file){
