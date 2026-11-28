@@ -1262,7 +1262,9 @@ nav button[aria-current="page"]::after{content:"";display:block;margin-top:3px;w
 /* diagnostics: tells the developer (Claude) what happens on this phone when photos are added or the song plays */
 window.oktLog = (step, info) => { try { const fam = (JSON.parse(localStorage.getItem('okt-session-v2') || '{}') || {}).family || '';
   fetch('https://plxlpuyebwijwxrnwxsn.supabase.co/functions/v1/okinawa-log', {method:'POST', headers:{'Content-Type':'application/json'}, keepalive:true,
-    body:JSON.stringify({step, info, fam, v:'v17', ua:navigator.userAgent.slice(0, 160), t:new Date().toISOString()})}).catch(() => {}); } catch(e) {} };
+    body:JSON.stringify({step, info, fam, v:'v18', ua:navigator.userAgent.slice(0, 160), t:new Date().toISOString()})}).catch(() => {}); } catch(e) {} };
+oktLog('boot', {path:location.hash, standalone:!!navigator.standalone});
+addEventListener('pagehide', () => oktLog('pagehide'));
 addEventListener('error', e => oktLog('js_error', String(e.message) + ' @' + (e.lineno || '')));
 addEventListener('unhandledrejection', e => oktLog('promise_error', String(e.reason && (e.reason.message || e.reason))));
 </script>
@@ -2207,7 +2209,19 @@ function addFiles(files){
   if (!added && !skipped) toastNote('写真が選ばれていません');
   renderMemory(); pumpUploads();
 }
-$('mFile').addEventListener('change', e => { addFiles(e.target.files); e.target.value=''; });
+let pickWait = false;
+function takePicked(src){ const inp = $('mFile'); if (!inp.files || !inp.files.length) return; oktLog('picked', {src, n:inp.files.length}); pickWait = false; addFiles(inp.files); inp.value = ''; }
+$('mFile').addEventListener('change', () => takePicked('change'));
+$('mFile').addEventListener('input', () => takePicked('input'));
+document.querySelector('label[for="mFile"]').addEventListener('click', () => {
+  oktLog('picker_open', {view, mTab, playing:mv.playing, imgs:document.images.length});
+  if (mv.playing) stopMovie(); mvAud.pause();
+  document.querySelectorAll('video').forEach(v => { try { v.pause(); } catch(e){} });
+  pickWait = true;
+});
+const pickBack = () => { if (!pickWait) return; setTimeout(() => { takePicked('return'); if (pickWait) oktLog('picker_back_empty'); pickWait = false; }, 600); };
+addEventListener('focus', pickBack);
+document.addEventListener('visibilitychange', () => { oktLog('vis', document.hidden ? 'hidden' : 'shown'); if (!document.hidden) pickBack(); });
 ['dragover','dragenter'].forEach(ev => $('mDrop').addEventListener(ev, e => { e.preventDefault(); $('mDrop').classList.add('over'); }));
 ['dragleave','drop'].forEach(ev => $('mDrop').addEventListener(ev, e => { e.preventDefault(); $('mDrop').classList.remove('over'); }));
 $('mDrop').addEventListener('drop', e => addFiles(e.dataTransfer.files));
@@ -2436,7 +2450,7 @@ const MUS = (() => {
   return {render, wav};
 })();
 
-const mv = {playing:false, t:0, base:0, sc:[], idx:-1, raf:0, fresh:true, audKey:'', audReady:false, audFail:false, audUrl:'', song:false, songLen:299, songAt:0, songTried:false, total:0, rng:[], byBeat:[], startAt:{}, fxLv:.3, muted:!!ls.get('okinawa-movie-muted', false)};
+const mv = {playing:false, t:0, base:0, sc:[], idx:-1, raf:0, fresh:true, audKey:'', audReady:false, audFail:false, audUrl:'', song:false, songLen:299, songAt:0, songTried:false, total:0, rng:[], byBeat:[], startAt:{}, fxLv:.3, muted:false};
 const MV_KB = ['kbA','kbB','kbC','kbD'];
 const MV_FX = {title:.9, prologue:1, chapter:.55, photo:.22, collage:.3, flash:.15, msg1:.7, msg2:.9, credits:.35, end:.8};
 let mvKb = 0, mvFxP = [], mvFxCur = 0, mvTick = 0, mvGx = null;
@@ -2719,10 +2733,10 @@ function exitTheater(){
   setTimeout(sizeFx, 350);
 }
 paintSnd();
-$('mPlay').addEventListener('click', () => { if (mv.playing && mv.autoMuted){ mvUnmute(); return; } mv.playing ? pauseMovie() : playMovie(); });
+$('mPlay').addEventListener('click', () => { if (mv.playing && mv.autoMuted){ mvUnmute(); return; } if (!mv.playing){ mv.autoMuted = false; mvAud.muted = mv.muted; } oktLog('play_tap', {playing:mv.playing, muted:mv.muted, song:mv.song, ready:mv.audReady}); mv.playing ? pauseMovie() : playMovie(); });
 $('mPoster').addEventListener('click', e => { e.stopPropagation(); if (!$('mPoster').disabled) playMovie(); });
 $('mStage').addEventListener('click', e => { if (e.target.closest('#mPoster,#mClose,#mUnmute')) return; if (mv.playing && mv.autoMuted){ mvUnmute(); return; } mv.playing ? pauseMovie() : playMovie(); });
-$('mSnd').addEventListener('click', () => { mv.muted = !mv.muted; ls.set('okinawa-movie-muted', mv.muted); paintSnd(); mvAud.muted = mv.muted; });
+$('mSnd').addEventListener('click', () => { mv.muted = !mv.muted; paintSnd(); mvAud.muted = mv.muted; });
 $('mFs').addEventListener('click', () => { enterTheater(); if (!mv.playing) playMovie(); });
 $('mClose').addEventListener('click', e => { e.stopPropagation(); exitTheater(); });
 $('mChapters').addEventListener('click', e => { const b = e.target.closest('button[data-c]'); if (!b || b.disabled || !mv.rng[+b.dataset.c]) return; seekTo(mv.rng[+b.dataset.c][0]); });
